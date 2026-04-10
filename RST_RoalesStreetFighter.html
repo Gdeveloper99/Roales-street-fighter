@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RST - Roales Street Fighter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap');
+  :root {
+    --bg:#1a0a2e;--panel:#12001f;--border:#ff00ff;
+    --accent:#00ffcc;--yellow:#ffe600;--red:#ff3c3c;
+    --green:#39ff14;--text:#f0e6ff;--muted:#8866aa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Press Start 2P',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px;background-image:radial-gradient(ellipse at 20% 50%,#2d0050 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,#00204a 0%,transparent 60%);}
+  body.day-mode{background-color:#1a1200;background-image:radial-gradient(ellipse at 30% 40%,#3a2800 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,#2a1800 0%,transparent 60%);}
+  body.night-mode{background-color:#000818;background-image:radial-gradient(ellipse at 20% 50%,#00082d 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,#080028 0%,transparent 60%);}
+  h1{font-size:1.1rem;color:var(--yellow);text-shadow:3px 3px 0 #ff00ff,6px 6px 0 #00cfff;text-align:center;margin-bottom:4px;letter-spacing:2px;}
+  .subtitle{font-family:'VT323',monospace;font-size:1.1rem;color:var(--muted);text-align:center;margin-bottom:6px;}
+  .game-title{font-size:0.55rem;color:var(--accent);text-align:center;margin-bottom:20px;letter-spacing:3px;}
+  .screen{display:none;width:100%;max-width:900px;}
+  .screen.active{display:block;}
+
+  /* BUTTONS */
+  .btn-grid{display:flex;gap:14px;justify-content:center;margin-bottom:24px;flex-wrap:wrap;}
+  .big-btn{background:var(--panel);border:2px solid var(--muted);border-radius:10px;padding:16px 20px;cursor:pointer;font-family:'Press Start 2P',monospace;font-size:0.45rem;color:var(--text);transition:all 0.15s;text-align:center;min-width:120px;}
+  .big-btn:hover{border-color:var(--border);box-shadow:0 0 16px #ff00ff88;transform:translateY(-3px);}
+  .big-btn .big-icon{font-size:2rem;display:block;margin-bottom:8px;}
+  .big-btn.c1{border-color:#00ffcc;} .big-btn.c2{border-color:#ff00ff;} .big-btn.c3{border-color:#ffe600;} .big-btn.c4{border-color:#ff6600;}
+  .big-btn.selected{box-shadow:0 0 20px #ff00ffaa;}
+
+  .btn-main{display:block;margin:16px auto 0;background:var(--border);color:#000;border:none;padding:12px 28px;font-family:'Press Start 2P',monospace;font-size:0.55rem;cursor:pointer;border-radius:4px;transition:all 0.15s;}
+  .btn-main:hover:not(:disabled){background:var(--yellow);transform:scale(1.05);}
+  .btn-main:disabled{background:var(--muted);cursor:not-allowed;transform:none;}
+  .btn-secondary{display:inline-block;margin:8px 4px 0;background:transparent;color:var(--muted);border:1px solid var(--muted);padding:8px 16px;font-family:'Press Start 2P',monospace;font-size:0.4rem;cursor:pointer;border-radius:4px;transition:all 0.15s;}
+  .btn-secondary:hover{color:var(--text);border-color:var(--text);}
+
+  .section-title{font-size:0.48rem;color:var(--accent);margin-bottom:8px;letter-spacing:1px;}
+  .vs-label{font-size:0.4rem;color:var(--muted);text-align:center;margin:8px 0;}
+
+  /* SELECT */
+  .select-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px;margin-top:10px;margin-bottom:8px;}
+  .char-card{background:var(--panel);border:2px solid var(--muted);border-radius:8px;padding:10px 8px;cursor:pointer;transition:all 0.15s;text-align:center;position:relative;overflow:hidden;}
+  .char-card:hover,.char-card.selected{border-color:var(--border);box-shadow:0 0 16px #ff00ff88;transform:translateY(-3px);}
+  .char-card.selected::after{content:'✓';position:absolute;top:4px;right:7px;font-size:0.7rem;color:var(--green);}
+  .char-card.secret{border-color:#440044;}
+  .char-photo{width:65px;height:65px;border-radius:50%;border:2px solid var(--muted);margin:0 auto 6px;display:flex;align-items:center;justify-content:center;background:#2a1040;font-size:2.2rem;}
+  .char-card.selected .char-photo{border-color:var(--border);}
+  .char-name{font-size:0.4rem;color:var(--yellow);margin-bottom:4px;}
+  .char-types{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:3px;}
+  .type-badge{padding:1px 4px;border-radius:3px;font-family:'VT323',monospace;font-size:0.68rem;}
+  .char-hp-label{font-size:0.28rem;color:var(--muted);}
+  .p2-select .char-card.selected{border-color:#ff00ff;}
+
+  /* BATTLE */
+  .time-banner{text-align:center;font-family:'VT323',monospace;font-size:1.2rem;margin-bottom:6px;padding:4px 12px;border-radius:4px;display:block;width:100%;}
+  .time-banner.day{background:#332200;color:#ffcc00;}
+  .time-banner.night{background:#000830;color:#aabbff;}
+  .turn-indicator{text-align:center;font-size:0.42rem;margin-bottom:6px;padding:5px;border-radius:4px;}
+  .turn-indicator.p1turn{background:#001a1a;color:var(--accent);border:1px solid var(--accent);}
+  .turn-indicator.p2turn{background:#1a0020;color:#ff88ff;border:1px solid #ff88ff;}
+
+  .arena{background:var(--panel);border:2px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px;position:relative;min-height:200px;display:flex;align-items:flex-end;justify-content:space-between;background-image:linear-gradient(to bottom,#0d001a,#1a0a2e);}
+  .arena.day-arena{background-image:linear-gradient(to bottom,#1a1000,#2a1a00);border-color:#ffaa00;}
+  .arena.night-arena{background-image:linear-gradient(to bottom,#000010,#000828);border-color:#4466ff;}
+  .fighter{display:flex;flex-direction:column;align-items:center;width:44%;}
+  .fighter.enemy{flex-direction:column-reverse;}
+  .fighter-emoji{width:95px;height:95px;border-radius:50%;border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:3.5rem;background:#1a0a2e;transition:transform 0.1s;}
+  .fighter.enemy .fighter-emoji{border-color:var(--red);}
+  .fighter-emoji.shake{animation:shake 0.4s;}
+  .fighter-emoji.invisible{opacity:0.2;filter:blur(3px);}
+  .fighter-emoji.sleeping{filter:brightness(0.5) sepia(1);}
+  .fighter-emoji.active-turn{border-color:#fff!important;box-shadow:0 0 18px #ffffff99!important;animation:none!important;}
+  .attacker-label{text-align:center;font-size:0.42rem;color:#fff;background:#220033;padding:5px 10px;border-radius:4px;margin-bottom:6px;border:1px solid var(--border);font-family:'Press Start 2P',monospace;}
+  .fighter-emoji.aura-legendary{box-shadow:0 0 20px #ffe600cc,0 0 40px #ffe60066!important;border-color:#ffe600!important;animation:aura-gold 2s infinite;}
+  @keyframes aura-gold{0%,100%{box-shadow:0 0 15px #ffe600aa,0 0 35px #ffe60044}50%{box-shadow:0 0 30px #ffe600ff,0 0 60px #ffe60088}}
+  .fighter-emoji.aura-epic{box-shadow:0 0 20px #cc44ffcc,0 0 40px #cc44ff66!important;border-color:#cc44ff!important;animation:aura-purple 2s infinite;}
+  @keyframes aura-purple{0%,100%{box-shadow:0 0 15px #cc44ffaa,0 0 35px #cc44ff44}50%{box-shadow:0 0 30px #cc44ffff,0 0 60px #cc44ff88}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  .fighter-emoji.attack-anim{animation:attackMove 0.3s;}
+  @keyframes attackMove{0%{transform:translateX(0) scale(1)}40%{transform:translateX(26px) scale(1.1)}100%{transform:translateX(0) scale(1)}}
+  .fighter.enemy .fighter-emoji.attack-anim{animation:attackMoveEnemy 0.3s;}
+  @keyframes attackMoveEnemy{0%{transform:translateX(0) scale(1)}40%{transform:translateX(-26px) scale(1.1)}100%{transform:translateX(0) scale(1)}}
+  .status-icons{font-size:0.9rem;min-height:1.1rem;margin-top:2px;}
+  .hp-bar-wrap{width:100%;background:#1a0a2e;border:2px solid var(--muted);border-radius:4px;height:11px;overflow:hidden;margin-top:5px;}
+  .hp-bar{height:100%;transition:width 0.4s,background 0.4s;background:var(--green);}
+  .hp-text{font-size:0.75rem;color:var(--text);margin-top:2px;font-family:'VT323',monospace;}
+  .fighter-name-label{font-size:0.4rem;color:var(--accent);margin-bottom:3px;}
+  .fighter.enemy .fighter-name-label{color:var(--red);}
+  .vs-badge{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.1rem;color:var(--yellow);text-shadow:2px 2px 0 #ff00ff;}
+  .dmg-float{position:absolute;font-size:0.65rem;color:var(--red);text-shadow:2px 2px 0 #000;pointer-events:none;animation:floatUp 1s forwards;z-index:10;font-family:'Press Start 2P',monospace;}
+  .heal-float{position:absolute;font-size:0.65rem;color:var(--green);text-shadow:2px 2px 0 #000;pointer-events:none;animation:floatUp 1s forwards;z-index:10;font-family:'Press Start 2P',monospace;}
+  @keyframes floatUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-55px)}}
+  .log-box{background:#0a0015;border:2px solid var(--muted);border-radius:8px;padding:10px 12px;font-family:'VT323',monospace;font-size:1rem;min-height:55px;margin-bottom:9px;line-height:1.6;color:var(--text);}
+  .log-box span{color:var(--yellow);}
+  .moves-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px;}
+  .move-btn{background:#200035;border:2px solid var(--muted);border-radius:6px;color:var(--text);font-family:'Press Start 2P',monospace;font-size:0.36rem;padding:9px 7px;cursor:pointer;transition:all 0.15s;text-align:left;line-height:1.9;}
+  .move-btn:hover:not(:disabled){border-color:var(--accent);background:#001a2e;box-shadow:0 0 10px #00ffcc55;}
+  .move-btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .move-btn .move-name{color:var(--yellow);display:block;}
+  .move-btn .move-meta{color:var(--muted);font-size:0.3rem;}
+  .moves-grid.p2-moves .move-btn:hover:not(:disabled){border-color:#ff88ff;box-shadow:0 0 10px #ff00ff55;}
+
+  /* TIPOS */
+  .t-farlopero{background:#7700b3;color:#fff}.t-alcoholico{background:#b36200;color:#fff}
+  .t-porrero{background:#1a5c00;color:#aaffaa}.t-normal{background:#555;color:#fff}
+  .t-politico{background:#1a3a1a;color:#39ff14}.t-mujer{background:#cc0077;color:#fff}
+  .t-cuñado{background:#3a3a00;color:#ffff88}.t-mistico{background:#003a5c;color:#88eeff}
+  .t-ungaunga{background:#5c1a00;color:#ffaa88}.t-pueblo{background:#3a2800;color:#ffcc88}
+  .t-secreto{background:#220022;color:#ff88ff}
+
+  /* RESULTADO */
+  .result-box{text-align:center;padding:24px;background:var(--panel);border:2px solid var(--border);border-radius:10px;}
+  .result-box h2{font-size:0.85rem;color:var(--yellow);text-shadow:2px 2px 0 #ff00ff;margin-bottom:10px;}
+  .result-photos{display:flex;justify-content:center;gap:24px;margin-bottom:12px;align-items:center;}
+  .result-photo-wrap{text-align:center;}
+  .result-photo{width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--muted);display:block;margin:0 auto 5px;}
+  .result-photo.winner{border-color:var(--yellow);box-shadow:0 0 20px #ffe60088;}
+  .result-photo.loser{filter:grayscale(1) opacity(0.4);}
+  .result-photo-name{font-size:0.32rem;color:var(--muted);}
+  .result-msg{font-family:'VT323',monospace;font-size:1.1rem;color:var(--accent);margin-bottom:16px;}
+
+  /* TORNEO */
+  .bracket{width:100%;margin-bottom:20px;}
+  .bracket-title{font-size:0.55rem;color:var(--yellow);text-align:center;margin-bottom:14px;text-shadow:2px 2px 0 #ff00ff;}
+  .bracket-rounds{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;}
+  .bracket-round{display:flex;flex-direction:column;gap:8px;align-items:center;}
+  .round-title{font-size:0.35rem;color:var(--accent);margin-bottom:4px;text-align:center;}
+  .bracket-match{background:var(--panel);border:2px solid var(--muted);border-radius:8px;padding:8px 10px;min-width:140px;text-align:center;}
+  .bracket-match.current{border-color:var(--yellow);box-shadow:0 0 12px #ffe60066;}
+  .bracket-match.done{border-color:var(--green);}
+  .bracket-player{font-family:'VT323',monospace;font-size:1rem;padding:3px 0;display:flex;align-items:center;gap:6px;}
+  .bracket-player img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid var(--muted);}
+  .bracket-player.winner-p{color:var(--yellow);}
+  .bracket-player.loser-p{color:var(--muted);text-decoration:line-through;}
+  .bracket-vs{font-size:0.4rem;color:var(--muted);margin:2px 0;}
+  .bracket-connector{width:20px;height:2px;background:var(--muted);}
+
+  /* MODAL */
+  .modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000a;z-index:100;align-items:center;justify-content:center;}
+  .modal-overlay.active{display:flex;}
+  .modal-box{background:var(--panel);border:2px solid var(--border);border-radius:12px;padding:28px;text-align:center;max-width:400px;width:90%;}
+  .modal-box h3{font-size:0.6rem;color:var(--yellow);margin-bottom:14px;}
+  .modal-box p{font-family:'VT323',monospace;font-size:1rem;color:var(--muted);margin-bottom:14px;}
+  .modal-input{width:100%;background:#0a0015;border:2px solid var(--muted);border-radius:6px;color:var(--text);font-family:'Press Start 2P',monospace;font-size:0.48rem;padding:10px;margin-bottom:12px;text-align:center;outline:none;}
+  .modal-input:focus{border-color:var(--accent);}
+  .modal-btn{background:var(--accent);color:#000;border:none;padding:10px 22px;font-family:'Press Start 2P',monospace;font-size:0.48rem;cursor:pointer;border-radius:4px;}
+  .modal-btn:hover{background:var(--yellow);}
+
+  .tourn-select-header{font-size:0.45rem;color:#ff88ff;text-align:center;margin-bottom:12px;padding:6px;background:#1a0020;border:1px solid #ff88ff;border-radius:4px;}
+  .scroll-hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:var(--muted);font-size:1.8rem;animation:bounce 1.5s infinite;pointer-events:none;z-index:50;display:none;}
+  .scroll-hint.visible{display:block;}
+  @keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(10px)}}
+</style>
+</head>
+<body>
+<h1>🥊 RST 🥊</h1>
+<p class="game-title">ROALES STREET FIGHTER</p>
+<p class="subtitle">el juego que nadie pidió pero todos necesitaban</p>
+
+<div class="scroll-hint" id="scroll-hint">⬇️</div>
+
+<!-- MODO -->
+<div class="screen active" id="screen-mode">
+  <p class="section-title" style="text-align:center;margin-bottom:16px;">▶ ¿CÓMO JUGÁIS?</p>
+  <div class="btn-grid">
+    <div class="big-btn c1" onclick="setGameMode('1p')"><span class="big-icon">🕹️</span>1 JUGADOR<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#88eeff;margin-top:5px">Tú vs IA</div></div>
+    <div class="big-btn c2" onclick="setGameMode('2p')"><span class="big-icon">🎮🎮</span>2 JUGADORES<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#ff88ff;margin-top:5px">Turnos en el mismo teclado</div></div>
+    <div class="big-btn c3" onclick="setGameMode('t4')"><span class="big-icon">🏆</span>TORNEO 4<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#ffee88;margin-top:5px">Semi + Final</div></div>
+    <div class="big-btn c4" onclick="setGameMode('t8')"><span class="big-icon">🏆🏆</span>TORNEO 8<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#ffcc88;margin-top:5px">Cuartos + Semi + Final</div></div>
+    <div class="big-btn" style="border-color:#ff4488" onclick="setGameMode('t16')"><span class="big-icon">👑</span>TORNEO 16<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#ff88cc;margin-top:5px">Octavos + Cuartos + Semi + Final</div></div>
+    <div class="big-btn" style="border-color:#00ffcc" onclick="setGameMode('2v2')"><span class="big-icon">👥👥</span>2 VS 2<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#00ffcc;margin-top:5px">Combate doble</div></div>
+  </div>
+</div>
+
+<!-- POTENCIADOR -->
+<div class="screen" id="screen-power">
+  <p class="section-title" style="text-align:center;margin-bottom:16px;">▶ POTENCIADOR DE VIDA</p>
+  <div class="btn-grid">
+    <div class="big-btn" id="pow-x1" onclick="setPower(1)"><span class="big-icon">💊</span>x1<div style="font-family:'VT323',monospace;font-size:0.8rem;color:var(--muted);margin-top:5px">Normal</div></div>
+    <div class="big-btn" id="pow-x2" onclick="setPower(2)"><span class="big-icon">💊💊</span>x2<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#88ff88;margin-top:5px">Doble vida</div></div>
+    <div class="big-btn" id="pow-x3" onclick="setPower(3)"><span class="big-icon">💊💊💊</span>x3<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#ffcc00;margin-top:5px">Triple vida</div></div>
+    <div class="big-btn" id="pow-x4" onclick="setPower(4)"><span class="big-icon">☠️</span>x4<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#ff4444;margin-top:5px">Modo épico</div></div>
+  </div>
+  <button class="btn-main" id="btn-power-confirm" disabled onclick="confirmPower()">✔ CONFIRMAR</button>
+</div>
+
+<!-- TORNEO: cuántos humanos -->
+<div class="screen" id="screen-tourn-humans">
+  <p class="section-title" style="text-align:center;margin-bottom:16px;">▶ ¿CUÁNTOS JUGADORES HUMANOS?</p>
+  <div class="btn-grid" id="humans-btn-grid"></div>
+  <button class="btn-main" id="btn-humans-confirm" disabled onclick="confirmHumans()">✔ CONFIRMAR</button>
+</div>
+
+<!-- SELECCIÓN J1 / jugadores torneo -->
+<div class="screen" id="screen-select-p1">
+  <p class="section-title" id="select-p1-title">▶ JUGADOR 1</p>
+  <div class="tourn-select-header" id="tourn-select-header" style="display:none"></div>
+  <div class="select-grid" id="select-grid-p1"></div>
+  <div style="text-align:center">
+    <button class="btn-secondary" onclick="randomSelectP1()">🎲 RANDOM</button>
+  </div>
+  <button class="btn-main" id="btn-confirm-p1" disabled onclick="confirmP1()">✔ CONFIRMAR</button>
+</div>
+
+<!-- SELECCIÓN J2 / rival -->
+<div class="screen" id="screen-select-p2">
+  <p class="section-title" id="select-p2-title">▶ RIVAL</p>
+  <div class="select-grid p2-select" id="select-grid-p2"></div>
+  <div style="text-align:center">
+    <button class="btn-secondary" onclick="randomSelectP2()">🎲 RANDOM</button>
+  </div>
+  <button class="btn-main" id="btn-start" disabled onclick="startBattle()">⚔️ ¡A PELEAR!</button>
+</div>
+
+<!-- CUADRO TORNEO -->
+<div class="screen" id="screen-bracket">
+  <div class="bracket" id="bracket-display"></div>
+  <button class="btn-main" onclick="startNextTournMatch()">▶ SIGUIENTE PARTIDA</button>
+</div>
+
+<!-- 2VS2 SELECCIÓN -->
+<div class="screen" id="screen-2v2-select">
+  <p class="section-title" id="2v2-select-title">▶ EQUIPO 1 — elige tus 2 luchadores</p>
+  <div class="select-grid" id="select-grid-2v2"></div>
+  <div style="text-align:center;margin-top:8px">
+    <span id="2v2-selected-info" style="font-family:'VT323',monospace;font-size:1rem;color:var(--accent)"></span>
+  </div>
+  <button class="btn-main" id="btn-2v2-confirm" disabled onclick="confirm2v2Team()">✔ CONFIRMAR EQUIPO</button>
+</div>
+
+<!-- 2VS2 BATALLA -->
+<div class="screen" id="screen-2v2-battle">
+  <div class="time-banner" id="time-banner-2v2"></div>
+  <div class="turn-indicator" id="turn-indicator-2v2"></div>
+  <!-- EQUIPO RIVAL (arriba) -->
+  <div style="display:flex;justify-content:space-around;margin-bottom:8px" id="arena-2v2-enemy">
+    <div class="fighter enemy" id="fighter-2v2-e1">
+      <div class="fighter-name-label" id="e1-name"></div>
+      <div class="fighter-emoji" id="e1-emoji" style="width:75px;height:75px;font-size:2.5rem"></div>
+      <div class="status-icons" id="e1-status"></div>
+      <div class="hp-bar-wrap"><div class="hp-bar" id="e1-hp-bar"></div></div>
+      <div class="hp-text" id="e1-hp-text"></div>
+    </div>
+    <div class="fighter enemy" id="fighter-2v2-e2">
+      <div class="fighter-name-label" id="e2-name"></div>
+      <div class="fighter-emoji" id="e2-emoji" style="width:75px;height:75px;font-size:2.5rem"></div>
+      <div class="status-icons" id="e2-status"></div>
+      <div class="hp-bar-wrap"><div class="hp-bar" id="e2-hp-bar"></div></div>
+      <div class="hp-text" id="e2-hp-text"></div>
+    </div>
+  </div>
+  <div class="log-box" id="log-box-2v2">▶ ¡Combate doble!</div>
+  <div class="attacker-label" id="attacker-label-2v2" style="display:none"></div>
+  <!-- EQUIPO PROPIO (abajo) -->
+  <div style="display:flex;justify-content:space-around;margin-top:8px" id="arena-2v2-player">
+    <div class="fighter" id="fighter-2v2-p1">
+      <div class="fighter-emoji" id="p1-emoji" style="width:75px;height:75px;font-size:2.5rem"></div>
+      <div class="status-icons" id="p1-status"></div>
+      <div class="hp-bar-wrap"><div class="hp-bar" id="p1-hp-bar"></div></div>
+      <div class="hp-text" id="p1-hp-text"></div>
+      <div class="fighter-name-label" id="p1-name"></div>
+    </div>
+    <div class="fighter" id="fighter-2v2-p2">
+      <div class="fighter-emoji" id="p2-emoji" style="width:75px;height:75px;font-size:2.5rem"></div>
+      <div class="status-icons" id="p2-status"></div>
+      <div class="hp-bar-wrap"><div class="hp-bar" id="p2-hp-bar"></div></div>
+      <div class="hp-text" id="p2-hp-text"></div>
+      <div class="fighter-name-label" id="p2-name"></div>
+    </div>
+  </div>
+  <!-- Selector de objetivo -->
+  <div id="target-select" style="display:none;text-align:center;margin:8px 0">
+    <p style="font-size:0.4rem;color:var(--accent);margin-bottom:6px">▶ ¿A QUIÉN ATACAS?</p>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn-secondary" id="btn-target-e1" onclick="selectTarget(0)"></button>
+      <button class="btn-secondary" id="btn-target-e2" onclick="selectTarget(1)"></button>
+    </div>
+  </div>
+  <div class="moves-grid" id="moves-grid-2v2"></div>
+</div>
+
+<!-- BATALLA -->
+<div class="screen" id="screen-battle">
+  <div class="time-banner" id="time-banner"></div>
+  <div class="turn-indicator" id="turn-indicator"></div>
+  <div class="arena" id="arena">
+    <div class="fighter" id="fighter-player">
+      <div class="fighter-name-label" id="player-name-label"></div>
+      <div class="fighter-emoji" id="player-emoji"></div>
+      <div class="status-icons" id="player-status"></div>
+      <div class="hp-bar-wrap"><div class="hp-bar" id="player-hp-bar"></div></div>
+      <div class="hp-text" id="player-hp-text"></div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="fighter enemy" id="fighter-enemy">
+      <div class="fighter-name-label" id="enemy-name-label"></div>
+      <div class="fighter-emoji" id="enemy-emoji"></div>
+      <div class="status-icons" id="enemy-status"></div>
+      <div class="hp-bar-wrap"><div class="hp-bar" id="enemy-hp-bar"></div></div>
+      <div class="hp-text" id="enemy-hp-text"></div>
+    </div>
+  </div>
+  <div class="log-box" id="log-box">▶ ¡Que empiece el espectáculo!</div>
+  <div class="moves-grid" id="moves-grid"></div>
+</div>
+
+<!-- RESULTADO -->
+<div class="screen" id="screen-result">
+  <div class="result-box">
+    <h2 id="result-title"></h2>
+    <div class="result-photos">
+      <div class="result-photo-wrap"><div class="result-emoji" id="result-emoji-player" style="font-size:3rem;margin-bottom:5px"></div><div class="result-photo-name" id="result-name-player"></div></div>
+      <div style="font-size:1.3rem;color:var(--yellow)">⚔️</div>
+      <div class="result-photo-wrap"><div class="result-emoji" id="result-emoji-enemy" style="font-size:3rem;margin-bottom:5px"></div><div class="result-photo-name" id="result-name-enemy"></div></div>
+    </div>
+    <p class="result-msg" id="result-msg"></p>
+    <button class="btn-main" id="btn-after-result" onclick="afterResult()">▶ CONTINUAR</button>
+  </div>
+</div>
+
+<!-- MODAL CONTRASEÑA -->
+<div class="modal-overlay" id="modal-password">
+  <div class="modal-box">
+    <h3>🔒 ACCESO RESTRINGIDO</h3>
+    <p id="modal-who"></p>
+    <p>Introduce la contraseña:</p>
+    <input class="modal-input" type="password" id="password-input" placeholder="contraseña..." maxlength="30">
+    <br><button class="modal-btn" onclick="checkPassword()">CONFIRMAR</button>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// EMOJIS — sin fotos, todo con emojis
+// ================================================================
+const CHAR_EMOJIS={
+  bueno:'🍺', riol:'🍶', miguel:'🤙', laura:'👠', rodrigo:'🌿',
+  viti:'🐦', pablo:'🤌', diana:'👀', clara:'🍷', mikel:'🧘',
+  elpastor:'🐑', roberto:'🚜', simon:'💊', sergio:'🃏',
+  cristinon:'🫃', julito:'🚜', niñopoli:'👮', lucipava:'🔭',
+  ester:'🥂', parra:'🍻', jacinto:'🚲', vane:'💅', victor:'😏', nuria:'🩼', alex:'⚖️'
+};
+
+function getEmoji(id){ return CHAR_EMOJIS[id]||'❓'; }
+
+function setCharDisplay(id, elId){
+  const el=document.getElementById(elId);
+  if(!el) return;
+  el.textContent=getEmoji(id);
+}
+
+function makeEmojiCanvas(emoji){
+  const c=document.createElement('canvas');c.width=c.height=200;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#2a1040';ctx.beginPath();ctx.arc(100,100,100,0,Math.PI*2);ctx.fill();
+  ctx.font='90px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(emoji,100,108);return c.toDataURL();
+}
+function makeSecretCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=200;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#220022';ctx.beginPath();ctx.arc(100,100,100,0,Math.PI*2);ctx.fill();
+  ctx.font='bold 80px serif';ctx.fillStyle='#ff88ff';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('???',100,108);return c.toDataURL();
+}
+
+// ================================================================
+// TIPOS
+// ================================================================
+const TYPES={
+  farlopero:{name:'Farlopero',cls:'t-farlopero'},alcoholico:{name:'Alcohólico',cls:'t-alcoholico'},
+  porrero:{name:'Porrero',cls:'t-porrero'},normal:{name:'Normal',cls:'t-normal'},
+  politico:{name:'Político',cls:'t-politico'},mujer:{name:'Mujer',cls:'t-mujer'},
+  cuñado:{name:'Cuñado',cls:'t-cuñado'},mistico:{name:'Místico',cls:'t-mistico'},
+  ungaunga:{name:'Unga Unga',cls:'t-ungaunga'},pueblo:{name:'Pueblo',cls:'t-pueblo'},
+};
+
+function getTypeMultiplier(moveType,defTypes,tod){
+  let m=1;
+  if(moveType==='mistico') m*=2;
+  if(moveType==='porrero'&&defTypes.includes('alcoholico')) m*=2;
+  if(moveType==='mujer'&&defTypes.includes('ungaunga')) m*=2;
+  if(moveType==='politico'&&defTypes.includes('politico')) m*=2;
+  if(tod==='day'&&moveType==='porrero') m*=2;
+  if(tod==='night'&&defTypes.includes('alcoholico')) m*=0.5;
+  return m;
+}
+
+// Ataques que curan si el rival comparte tipo
+const HEALING_ATTACKS={
+  'Raya':'farlopero',
+  'Pey':'porrero',
+  'Porrazo':'porrero',
+  'Porrazo XXL':'porrero',
+};
+
+// ================================================================
+// PERSONAJES
+// ================================================================
+const CHARACTERS=[
+  {id:'bueno',   name:'Bueno',    gender:'m',types:['farlopero','alcoholico'],maxHp:113,
+   moves:[{name:'Raya',type:'farlopero',power:45},{name:'Chapa cocas',type:'farlopero',power:40},{name:'Paraca',type:'alcoholico',power:50},{name:'Tú no te vas',type:'farlopero',power:55}]},
+  {id:'riol',    name:'Riol',     gender:'m',types:['alcoholico','politico'], maxHp:107,
+   moves:[{name:'Putos pensionistas',type:'politico',power:55},{name:'Caña',type:'alcoholico',power:40},{name:'Chapa cocas',type:'farlopero',power:40},{name:'Cuack',type:'normal',power:35}]},
+  {id:'miguel',  name:'Miguel',   gender:'m',types:['porrero','cuñado'],      maxHp:119,
+   moves:[{name:'Que sí pri',type:'normal',power:35},{name:'A por los rojos',type:'politico',power:50,special:'a_por_los_rojos'},{name:'Inmultable',type:'normal',power:40,special:'inmultable'},{name:'Porrazo',type:'porrero',power:60}]},
+  {id:'laura',   name:'Laura',    gender:'f',types:['porrero','mujer'],       maxHp:113,
+   moves:[{name:'Una polla',type:'normal',power:50},{name:'Enfado',type:'mujer',power:60},{name:'Pey',type:'porrero',power:45},{name:'Buenas noches',type:'porrero',power:40,special:'buenas_noches'}]},
+  {id:'rodrigo', name:'Rodrigo',  gender:'m',types:['porrero','pueblo'],      maxHp:110,
+   moves:[{name:'Invención',type:'pueblo',power:40,special:'invencion'},{name:'Porrazo XXL',type:'porrero',power:70},{name:'Argumentación liberal',type:'politico',power:50,special:'arg_liberal'},{name:'MST Gestiones',type:'pueblo',power:45}]},
+  {id:'viti',    name:'Viti',     gender:'m',types:['alcoholico','cuñado'],   maxHp:107,
+   moves:[{name:'Caña',type:'alcoholico',power:40},{name:'Esto está rellenao',type:'normal',power:35},{name:'Tweet',type:'cuñado',power:50},{name:'Panoli',type:'normal',power:38}]},
+  {id:'pablo',   name:'Pablo',    gender:'m',types:['politico'],              maxHp:101,
+   moves:[{name:'Caña',type:'alcoholico',power:40},{name:'Chapa comunista',type:'politico',power:55},{name:'Siesta',type:'normal',power:0,special:'siesta'},{name:'Me rentin',type:'normal',power:38}]},
+  {id:'diana',   name:'Diana',    gender:'f',types:['mujer'],                 maxHp:104,
+   moves:[{name:'Mirada Pucelana',type:'mujer',power:60},{name:'Silencio',type:'mujer',power:50},{name:'Caña',type:'alcoholico',power:40},{name:'Bomba de humo',type:'normal',power:30,special:'bomba_de_humo'}]},
+  {id:'clara',   name:'Clara',    gender:'f',types:['alcoholico','mujer'],    maxHp:110,
+   moves:[{name:'Caña',type:'alcoholico',power:40},{name:'Chapa feminista',type:'politico',power:55,special:'chapa_feminista'},{name:'Vermut',type:'alcoholico',power:50},{name:'Hiperpedo',type:'normal',power:60,special:'hiperpedo'}]},
+  {id:'mikel',   name:'Mikel',    gender:'m',types:['mistico'],               maxHp:99,
+   moves:[{name:'Ponte un huerto',type:'mistico',power:55},{name:'Tus matemáticas llegan hasta aquí',type:'mistico',power:65},{name:'Meditación',type:'mistico',power:50},{name:'Caña',type:'alcoholico',power:40}]},
+  {id:'elpastor',name:'El Pastor',gender:'m',types:['pueblo','porrero'],      maxHp:124,
+   moves:[{name:'Porrazo',type:'porrero',power:60},{name:'Caña',type:'alcoholico',power:40},{name:'Clase de supervivencia',type:'pueblo',power:50},{name:'Prrrra',type:'pueblo',power:45}]},
+  {id:'roberto', name:'Roberto',  gender:'m',types:['pueblo'],                maxHp:119,
+   moves:[{name:'Hablar de desbrozadoras',type:'pueblo',power:45},{name:'Hablar de tractores',type:'pueblo',power:45},{name:'Mezcla de licores',type:'alcoholico',power:55},{name:'Patatas del churrero',type:'normal',power:40,special:'patatas_del_churrero'}]},
+  {id:'simon',   name:'Simon',    gender:'m',types:['farlopero','ungaunga'],  maxHp:107,
+   moves:[{name:'Raya',type:'farlopero',power:45},{name:'Explosión de ira',type:'ungaunga',power:70},{name:'Caña',type:'alcoholico',power:40},{name:'Chapa cocas',type:'farlopero',power:40}]},
+  {id:'sergio',  name:'Sergio',   gender:'m',types:['farlopero','politico'],  maxHp:113, secret:true,
+   moves:[{name:'Me la pido',type:'normal',power:0,special:'me_la_pido'},{name:'Tirar las cartas',type:'mistico',power:55,special:'tirar_cartas'},{name:'Tortazo',type:'normal',power:50,special:'tortazo'},{name:'Eso es Júpiter',type:'mistico',power:60,special:'es_jupiter'}]},
+  {id:'ester',   name:'Ester',    gender:'f',types:['mujer','alcoholico'],    maxHp:108,
+   moves:[{name:'Caña',type:'alcoholico',power:40},{name:'Dale una vuelta',type:'normal',power:0,special:'dale_vuelta'},{name:'Moni!!',type:'normal',power:50,special:'moni'},{name:'¡Es esta cobardía!',type:'normal',power:85,special:'cantar_pulmon'}]},
+  {id:'parra',   name:'Parra',    gender:'m',types:['alcoholico'],            maxHp:112,
+   moves:[{name:'Caña',type:'alcoholico',power:40},{name:'Moni!!',type:'normal',power:50,special:'moni'},{name:'Ya supiste',type:'normal',power:45},{name:'Mi jefe te lleva el pleito',type:'normal',power:55}]},
+  {id:'jacinto',  name:'Jacinto', gender:'m',types:['farlopero','alcoholico'],maxHp:105,
+   moves:[{name:'Rivotril',type:'normal',power:40,special:'rivotril'},{name:'Chisma de Plasencia',type:'farlopero',power:50},{name:'Vueltita en bici',type:'normal',power:38},{name:'Guitarrita eléctrica',type:'normal',power:48}]},
+  {id:'vane',    name:'Vane',    gender:'f',types:['alcoholico','mujer'],     maxHp:108,
+   moves:[{name:'Sepi!',type:'normal',power:65,special:'sepi'},{name:'Koala',type:'normal',power:0,special:'koala'},{name:'Mañaneo',type:'alcoholico',power:48},{name:'Garras de Raxet',type:'mujer',power:55,special:'latigazo_trenza'}]},
+  {id:'victor',  name:'Víctor',  gender:'m',types:['alcoholico','politico'], maxHp:110,
+   moves:[{name:'Carita de Víctor',type:'normal',power:45},{name:'Chapa comunista',type:'politico',power:55},{name:'Maldición de Moctezuma',type:'mistico',power:50,special:'moctezuma'},{name:'Jamelga',type:'normal',power:50}]},
+  {id:'nuria',   name:'Nuria',   gender:'f',types:['farlopero','alcoholico'],maxHp:106,
+   moves:[{name:'Sepi!',type:'normal',power:65,special:'sepi'},{name:'Uñazo',type:'farlopero',power:50},{name:'Mañaneo',type:'alcoholico',power:48},{name:'Ketazo',type:'normal',power:45,special:'ketazo'}]},
+  {id:'alex',    name:'Alex',    gender:'m',types:['alcoholico'],            maxHp:112,
+   moves:[{name:'Ayer tuve pleito',type:'normal',power:48},{name:'Caña',type:'alcoholico',power:40},{name:'Resaca melancólica',type:'alcoholico',power:52},{name:'Porrazo',type:'porrero',power:60}]},
+];
+
+const PENALIZADOS=[
+  {id:'cristinon',name:'Cristinon',gender:'n',types:['normal'],maxHp:0,
+   moves:[{name:'Receta de Air fryer',type:'normal',power:20,special:'air_fryer'},{name:'Terremoto',type:'normal',power:22,special:'terremoto'}]},
+  {id:'julito',   name:'Julito',   gender:'m',types:['normal'],maxHp:90,
+   moves:[{name:'Paseíto en tractor',type:'pueblo',power:15},{name:'Llamar a Miguel',type:'normal',power:12,special:'llamar_miguel'}]},
+  {id:'niñopoli', name:'Niño Policía',gender:'m',types:['normal'],maxHp:75,
+   moves:[{name:'Cabezazo',type:'normal',power:15,special:'niño_fallo'},{name:'Chivatazo',type:'normal',power:13,special:'niño_fallo'}]},
+  {id:'lucipava', name:'Luci la Pava',gender:'f',types:['normal'],maxHp:83,
+   moves:[{name:'Mirar por el visillo',type:'normal',power:14}]},
+];
+
+const ARAÑAZO={name:'Arañazo',type:'normal',power:8};
+
+// ================================================================
+// ESTADO GLOBAL
+// ================================================================
+let gameMode='1p', powerMult=1, timeOfDay='day';
+let playerChar=null, enemyChar=null;
+let playerHp=0, enemyHp=0;
+let battleOver=false, currentTurn='player', buenoResurrected=false;
+let playerStatus={}, enemyStatus={};
+let playerLastMoveType=null, enemyLastMoveType=null;
+let blockedMovesPlayer=[], blockedMovesEnemy=[];
+let julitoBecameMiguel=false, melaPidoPending=false;
+let miguelDodgeActive=false; // Inmultable activado
+// Rodrigo inventions state
+let rodrigoEstufaActive=false;   // estufa ya inventada (no puede repetirse)
+let rodrigoEscudoTurns=0;        // turnos de escudo restantes
+let tortazoTurns=0;              // turnos de tortazos mutuos activos
+let nuriaHasCaido=false;
+let ketoniaPlayer=false;  // jugador en Ketonia
+let ketoniaEnemy=false;   // enemigo en Ketonia
+
+// TORNEO
+let tournSize=0, tournHumanCount=0, tournHumanIdx=0;
+let tournSlots=[], tournBracket=[], tournCurrentMatch=0;
+let tournWinnerSide=''; // para saber quién ganó la última partida
+
+// ================================================================
+// FLUJO INICIAL
+// ================================================================
+function setGameMode(m){
+  gameMode=m;
+  showScreen('screen-power');
+}
+
+let selectedPower=0;
+function setPower(n){
+  selectedPower=n;
+  document.querySelectorAll('[id^="pow-x"]').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('pow-x'+n).classList.add('selected');
+  document.getElementById('btn-power-confirm').disabled=false;
+}
+function confirmPower(){
+  powerMult=selectedPower;
+  if(gameMode==='t4'||gameMode==='t8'||gameMode==='t16'){
+    tournSize=gameMode==='t4'?4:gameMode==='t8'?8:16;
+    buildHumansSelector();
+    showScreen('screen-tourn-humans');
+  } else if(gameMode==='2v2'){
+    start2v2Flow();
+  } else {
+    buildSelectP1();
+    showScreen('screen-select-p1');
+  }
+}
+
+// ================================================================
+// TORNEO — cuántos humanos
+// ================================================================
+let selectedHumans=0;
+function buildHumansSelector(){
+  const grid=document.getElementById('humans-btn-grid');
+  grid.innerHTML='';
+  selectedHumans=0;
+  document.getElementById('btn-humans-confirm').disabled=true;
+  for(let i=1;i<=tournSize;i++){
+    const btn=document.createElement('div');
+    btn.className='big-btn';
+    btn.innerHTML=`<span class="big-icon">${'🧑'.repeat(Math.min(i,4))}</span>${i} humano${i>1?'s':''}`;
+    btn.onclick=(()=>{
+      const n=i;
+      return ()=>{
+        selectedHumans=n;
+        document.querySelectorAll('#humans-btn-grid .big-btn').forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.getElementById('btn-humans-confirm').disabled=false;
+      };
+    })();
+    grid.appendChild(btn);
+  }
+}
+
+function confirmHumans(){
+  tournHumanCount=selectedHumans;
+  tournHumanIdx=0;
+  tournSlots=[];
+  // Pedir selección al primer jugador humano
+  askNextTournHuman();
+}
+
+function askNextTournHuman(){
+  if(tournHumanIdx>=tournHumanCount){
+    // Rellenar el resto con IA random
+    const usedIds=tournSlots.map(s=>s.id);
+    const available=CHARACTERS.filter(c=>!c.secret&&!usedIds.includes(c.id)).sort(()=>Math.random()-0.5);
+    let aiIdx=0;
+    while(tournSlots.length<tournSize){
+      if(aiIdx<available.length){
+        tournSlots.push({...available[aiIdx],isHuman:false});
+        aiIdx++;
+      } else break;
+    }
+    // Mezclar el cuadro aleatoriamente
+    tournSlots=tournSlots.sort(()=>Math.random()-0.5);
+    buildTournBracket();
+    showBracket();
+    return;
+  }
+  // Pedir al humano tournHumanIdx+1
+  playerChar=null;
+  buildSelectP1(tournHumanIdx+1);
+  document.getElementById('tourn-select-header').style.display='block';
+  document.getElementById('tourn-select-header').textContent=`JUGADOR ${tournHumanIdx+1} DE ${tournHumanCount} — elige tu luchador`;
+  showScreen('screen-select-p1');
+}
+
+function buildTournBracket(){
+  // Generar partidas: [0vs1, 2vs3, 4vs5, 6vs7] para 8; [0vs1, 2vs3] para 4
+  tournBracket=[];
+  tournCurrentMatch=0;
+  const pairs=tournSize/2;
+  const round1=[];
+  for(let i=0;i<pairs;i++){
+    round1.push({p1:tournSlots[i*2],p2:tournSlots[i*2+1],winner:null,round:0,matchIdx:i});
+  }
+  tournBracket.push(round1);
+  // Rondas siguientes vacías
+  let prev=round1;
+  while(prev.length>1){
+    const next=[];
+    for(let i=0;i<prev.length/2;i++){
+      next.push({p1:null,p2:null,winner:null,round:tournBracket.length,matchIdx:i});
+    }
+    tournBracket.push(next);
+    prev=next;
+  }
+}
+
+function showBracket(){
+  const div=document.getElementById('bracket-display');
+  div.innerHTML=`<div class="bracket-title">🏆 CUADRO DEL TORNEO</div>`;
+  const rounds=document.createElement('div');
+  rounds.className='bracket-rounds';
+
+  const roundNames=tournSize===4?['Semifinales','Final']:tournSize===8?['Cuartos','Semifinales','Final']:['Octavos','Cuartos','Semifinales','Final'];
+
+  tournBracket.forEach((round,ri)=>{
+    const col=document.createElement('div');
+    col.className='bracket-round';
+    const title=document.createElement('div');
+    title.className='round-title';
+    title.textContent=roundNames[ri]||`Ronda ${ri+1}`;
+    col.appendChild(title);
+
+    round.forEach((match,mi)=>{
+      const box=document.createElement('div');
+      box.className='bracket-match';
+      // Determinar si es la partida actual
+      const flatIdx=getFlatMatchIdx(ri,mi);
+      if(flatIdx===tournCurrentMatch&&match.winner===null) box.classList.add('current');
+      else if(match.winner!==null) box.classList.add('done');
+
+      const p1name=match.p1?match.p1.name:'???';
+      const p2name=match.p2?match.p2.name:'???';
+      const p1won=match.winner&&match.winner.id===match.p1?.id;
+      const p2won=match.winner&&match.winner.id===match.p2?.id;
+
+      box.innerHTML=`
+        <div class="bracket-player ${p1won?'winner-p':p2won?'loser-p':''}">
+          ${match.p1?`<span style="font-size:1.2rem">${getEmoji(match.p1.id)}</span>`:''}
+          ${p1won?'🏆 ':''}${p1name}
+        </div>
+        <div class="bracket-vs">vs</div>
+        <div class="bracket-player ${p2won?'winner-p':p1won?'loser-p':''}">
+          ${match.p2?`<span style="font-size:1.2rem">${getEmoji(match.p2.id)}</span>`:''}
+          ${p2won?'🏆 ':''}${p2name}
+        </div>`;
+      col.appendChild(box);
+    });
+    rounds.appendChild(col);
+  });
+  div.appendChild(rounds);
+  showScreen('screen-bracket');
+  // Resetear botón siempre a siguiente partida por defecto
+  document.querySelector('#screen-bracket .btn-main').textContent='▶ SIGUIENTE PARTIDA';
+  document.querySelector('#screen-bracket .btn-main').onclick=startNextTournMatch;
+}
+
+function getFlatMatchIdx(round,match){
+  let idx=0;
+  for(let r=0;r<round;r++) idx+=tournBracket[r].length;
+  return idx+match;
+}
+
+function getTournMatch(flatIdx){
+  let idx=0;
+  for(let r=0;r<tournBracket.length;r++){
+    for(let m=0;m<tournBracket[r].length;m++){
+      if(idx===flatIdx) return {r,m,match:tournBracket[r][m]};
+      idx++;
+    }
+  }
+  return null;
+}
+
+let sergioPasswordVerified=false; // true si ya se verificó la contraseña en este torneo/partida
+
+function startNextTournMatch(){
+  const info=getTournMatch(tournCurrentMatch);
+  if(!info) return;
+  const match=info.match;
+
+  const p1Human=match.p1&&(match.p1.isHuman||false);
+  const p2Human=match.p2&&(match.p2.isHuman||false);
+
+  if(!p1Human&&!p2Human){
+    resolveAIMatch(info);
+  } else {
+    if(p1Human){
+      playerChar=match.p1;
+      enemyChar=match.p2;
+    } else {
+      playerChar=match.p2;
+      enemyChar=match.p1;
+    }
+    gameMode=(p1Human&&p2Human)?'2p':'1p';
+
+    // Contraseña de Sergio — solo si no se ha verificado ya en este torneo
+    const someoneIsSergio=(playerChar.secret||enemyChar?.secret)===true;
+    if(someoneIsSergio && !sergioPasswordVerified){
+      const who=playerChar.secret?'Jugador 1':'Jugador 2';
+      askPassword(who,(ok)=>{
+        sergioPasswordVerified=ok;
+        if(!ok){
+          const pen=PENALIZADOS[Math.floor(Math.random()*PENALIZADOS.length)];
+          tournSlots=tournSlots.map(s=>s.secret?{...pen,isHuman:true}:s);
+          tournBracket.forEach(round=>round.forEach(m=>{
+            if(m.p1&&m.p1.secret) m.p1={...pen,isHuman:true};
+            if(m.p2&&m.p2.secret) m.p2={...pen,isHuman:true};
+          }));
+          if(playerChar.secret) playerChar={...pen,isHuman:true};
+          else enemyChar={...pen,isHuman:true};
+        }
+        initBattle();
+      });
+    } else {
+      initBattle();
+    }
+  }
+}
+
+function resolveAIMatch(info){
+  const match=info.match;
+  const winner=Math.random()<0.5?match.p1:match.p2;
+  tournBracket[info.r][info.m].winner=winner;
+  const nextRound=info.r+1;
+  if(nextRound<tournBracket.length){
+    const nextMatchIdx=Math.floor(info.m/2);
+    const slot=info.m%2===0?'p1':'p2';
+    tournBracket[nextRound][nextMatchIdx][slot]=winner;
+  }
+  tournCurrentMatch++;
+  const totalMatches=tournBracket.reduce((s,r)=>s+r.length,0);
+  if(tournCurrentMatch>=totalMatches){
+    showBracket();
+    const finalMatch=tournBracket[tournBracket.length-1][0];
+    setTimeout(()=>{
+      document.getElementById('bracket-display').innerHTML+=`<p style="text-align:center;font-family:'VT323',monospace;font-size:1.5rem;color:var(--yellow);margin-top:16px">🏆 ¡${finalMatch.winner?.name||'???'} es el CAMPEÓN!</p>`;
+    },300);
+    document.querySelector('#screen-bracket .btn-main').textContent='🔄 NUEVO TORNEO';
+    document.querySelector('#screen-bracket .btn-main').onclick=restartGame;
+    return;
+  }
+  // Si la siguiente también es IA vs IA, resolverla automáticamente
+  const nextInfo=getTournMatch(tournCurrentMatch);
+  if(nextInfo){
+    const p1H=nextInfo.match.p1&&(nextInfo.match.p1.isHuman||false);
+    const p2H=nextInfo.match.p2&&(nextInfo.match.p2.isHuman||false);
+    if(!p1H&&!p2H){
+      resolveAIMatch(nextInfo);
+      return;
+    }
+  }
+  // Siguiente partida tiene humano — mostrar cuadro con botón correcto
+  showBracket();
+  document.querySelector('#screen-bracket .btn-main').textContent='▶ SIGUIENTE PARTIDA';
+  document.querySelector('#screen-bracket .btn-main').onclick=startNextTournMatch;
+}
+
+// ================================================================
+// SELECCIÓN NORMAL
+// ================================================================
+function buildSelectP1(humanNum){
+  const grid=document.getElementById('select-grid-p1');
+  grid.innerHTML='';
+  CHARACTERS.forEach(c=>grid.appendChild(makeCard(c,'p1')));
+  const isTournament=gameMode==='t4'||gameMode==='t8'||gameMode==='t16';
+  document.getElementById('select-p1-title').textContent=
+    isTournament?`▶ JUGADOR ${humanNum||1} — elige tu luchador`:
+    gameMode==='2p'?'▶ JUGADOR 1 — elige tu luchador':'▶ TÚ — elige tu luchador';
+  if(!isTournament) document.getElementById('tourn-select-header').style.display='none';
+  document.getElementById('btn-confirm-p1').disabled=true;
+  playerChar=null;
+}
+
+function buildSelectP2(){
+  const grid=document.getElementById('select-grid-p2');
+  grid.innerHTML='';
+  const isHuman=gameMode==='2p';
+  CHARACTERS.forEach(c=>{
+    if(!isHuman&&c.secret) return;
+    grid.appendChild(makeCard(c,'p2'));
+  });
+  document.getElementById('select-p2-title').textContent=gameMode==='2p'?'▶ JUGADOR 2 — elige tu luchador':'▶ RIVAL — elige al enemigo';
+  document.getElementById('btn-start').disabled=true;
+  enemyChar=null;
+}
+
+function makeCard(c,side){
+  const div=document.createElement('div');
+  div.className='char-card'+(c.secret?' secret':'');
+  div.id=`card-${side}-${c.id}`;
+  div.onclick=()=>selectChar(c,side);
+  const emojiDiv=document.createElement('div');
+  emojiDiv.className='char-photo';
+  emojiDiv.textContent=c.secret?'???':getEmoji(c.id);
+  emojiDiv.style.fontSize=c.secret?'1.2rem':'2.2rem';
+  const types=c.secret?'<span class="type-badge t-secreto">???</span>':
+    c.types.map(t=>`<span class="type-badge ${TYPES[t].cls}">${TYPES[t].name}</span>`).join('');
+  div.appendChild(emojiDiv);
+  div.innerHTML+=`<div class="char-name">${c.name}${c.secret?'':' '+(c.gender==='f'?'♀':'♂')}</div><div class="char-types">${types}</div><div class="char-hp-label">${c.secret?'HP: ???':'HP: '+Math.round(c.maxHp*powerMult)}</div>`;
+  return div;
+}
+
+function selectChar(c,side){
+  document.querySelectorAll(`[id^="card-${side}-"]`).forEach(el=>el.classList.remove('selected'));
+  document.getElementById(`card-${side}-${c.id}`).classList.add('selected');
+  if(side==='p1'){playerChar=c;document.getElementById('btn-confirm-p1').disabled=false;}
+  else{enemyChar=c;document.getElementById('btn-start').disabled=false;}
+}
+
+function randomSelectP1(){
+  const available=CHARACTERS.filter(c=>!c.secret);
+  const c=available[Math.floor(Math.random()*available.length)];
+  selectChar(c,'p1');
+}
+function randomSelectP2(){
+  const available=CHARACTERS.filter(c=>!c.secret);
+  const c=available[Math.floor(Math.random()*available.length)];
+  selectChar(c,'p2');
+}
+
+function confirmP1(){
+  if(!playerChar) return;
+  if(gameMode==='t4'||gameMode==='t8'||gameMode==='t16'){
+    tournSlots.push({...playerChar,isHuman:true});
+    tournHumanIdx++;
+    askNextTournHuman();
+    return;
+  }
+  buildSelectP2();
+  showScreen('screen-select-p2');
+}
+
+// ================================================================
+// CONTRASEÑA SERGIO
+// ================================================================
+const SERGIO_HASH='e36ed7c06f4b253355040890f3f12947a6f9803a9a1934755bc1de6341ea2003';
+let passwordCallback=null;
+
+async function hashStr(str){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function askPassword(playerName,cb){
+  document.getElementById('modal-who').textContent=`Jugador: ${playerName}`;
+  document.getElementById('password-input').value='';
+  passwordCallback=cb;
+  document.getElementById('modal-password').classList.add('active');
+  setTimeout(()=>document.getElementById('password-input').focus(),100);
+}
+
+async function checkPassword(){
+  const val=document.getElementById('password-input').value.trim().toLowerCase();
+  document.getElementById('modal-password').classList.remove('active');
+  const hash=await hashStr(val);
+  passwordCallback(hash===SERGIO_HASH);
+}
+
+document.getElementById('password-input').addEventListener('keydown',e=>{if(e.key==='Enter')checkPassword();});
+
+// ================================================================
+// INICIO BATALLA
+// ================================================================
+function startBattle(){
+  if(!playerChar||!enemyChar) return;
+  sergioPasswordVerified=false;
+  const p1IsSergio=playerChar.secret===true;
+  const p2IsSergio=enemyChar.secret===true;
+
+  if(p1IsSergio||p2IsSergio){
+    const who=p1IsSergio?'Jugador 1':'Jugador 2';
+    const label=gameMode==='2p'?who:(p1IsSergio?'Tú':'???');
+    askPassword(label,(ok)=>{
+      if(!ok){
+        const pen=PENALIZADOS[Math.floor(Math.random()*PENALIZADOS.length)];
+        if(p1IsSergio) playerChar=pen; else enemyChar=pen;
+      }
+      initBattle();
+    });
+  } else {
+    initBattle();
+  }
+}
+
+function initBattle(){
+  // Cristinon HP = doble del rival
+  if(playerChar.id==='cristinon') playerChar={...playerChar,maxHp:enemyChar.maxHp*2};
+  if(enemyChar&&enemyChar.id==='cristinon') enemyChar={...enemyChar,maxHp:playerChar.maxHp*2};
+
+  // Aplicar powerMult — siempre desde el HP base del personaje original
+  const getBaseHp=(char)=>{
+    const orig=CHARACTERS.find(c=>c.id===char.id)||PENALIZADOS.find(c=>c.id===char.id);
+    return orig?orig.maxHp:char.maxHp;
+  };
+  const pMaxHp=Math.round(getBaseHp(playerChar)*powerMult);
+  const eMaxHp=Math.round(getBaseHp(enemyChar)*powerMult);
+  playerChar={...playerChar,maxHp:pMaxHp};
+  enemyChar={...enemyChar,maxHp:eMaxHp};
+
+  playerHp=playerChar.maxHp; enemyHp=enemyChar.maxHp;
+  battleOver=false; buenoResurrected=false; currentTurn='player';
+  julitoBecameMiguel=false; melaPidoPending=false; miguelDodgeActive=false;
+  rodrigoEstufaActive=false; rodrigoEscudoTurns=0; tortazoTurns=0;
+  nuriaHasCaido=false; ketoniaPlayer=false; ketoniaEnemy=false;
+  playerStatus={invisible:0,sleeping:0,precision:1,enfadado:false,damageMult:1,skipTurn:false,sawFuture:false,eatingAirfryer:false,hiperpedoTurns:0,daleVuelta:0,afonico:0};
+  enemyStatus ={invisible:0,sleeping:0,precision:1,enfadado:false,damageMult:1,skipTurn:false,sawFuture:false,eatingAirfryer:false,hiperpedoTurns:0,daleVuelta:0,afonico:0};
+  playerLastMoveType=null; enemyLastMoveType=null;
+  blockedMovesPlayer=[]; blockedMovesEnemy=[];
+
+  // Día/noche aleatorio al inicio
+  timeOfDay=Math.random()<0.5?'day':'night';
+  updateTimeOfDay();
+
+  showScreen('screen-battle');
+  document.getElementById('player-name-label').textContent=playerChar.name;
+  document.getElementById('enemy-name-label').textContent=enemyChar.name;
+  document.getElementById('player-emoji').textContent=getEmoji(playerChar.id);
+  document.getElementById('enemy-emoji').textContent=getEmoji(enemyChar.id);
+
+  updateHpBars(); updateTurnIndicator();
+  buildMoves('player');
+
+  let startMsg=`▶ ¡<span>${playerChar.name}</span> vs <span>${enemyChar.name}</span>! Es de <span>${timeOfDay==='day'?'☀️ DÍA':'🌙 NOCHE'}</span>`;
+  if(playerChar.id==='miguel'&&enemyChar.id!=='rodrigo'){
+    enemyStatus.damageMult=0.9;
+    startMsg+=`<br><span style="color:#ff88ff">😤 ¡Miguel enfada al rival! Sus ataques harán 10% menos de daño.</span>`;
+  }
+  if(enemyChar.id==='miguel'&&playerChar.id!=='rodrigo'){
+    playerStatus.damageMult=0.9;
+    startMsg+=`<br><span style="color:#ff88ff">😤 ¡Miguel te enfada! Tus ataques harán 10% menos de daño.</span>`;
+  }
+  setLog(startMsg);
+}
+
+function updateTimeOfDay(){
+  document.body.className=timeOfDay+'-mode';
+  const banner=document.getElementById('time-banner');
+  banner.className='time-banner '+timeOfDay;
+  banner.textContent=timeOfDay==='day'?'☀️ DÍA — Porro al sol: x2 daño porrero':'🌙 NOCHE — Alcohólicos reciben 50% menos daño';
+  const arena=document.getElementById('arena');
+  if(arena) arena.className='arena '+(timeOfDay==='day'?'day-arena':'night-arena');
+}
+
+function maybeChangeTimeOfDay(){
+  if(Math.random()<0.25){
+    timeOfDay=timeOfDay==='day'?'night':'day';
+    updateTimeOfDay();
+    return true;
+  }
+  return false;
+}
+
+// ================================================================
+// MOVES
+// ================================================================
+function buildMoves(side){
+  const grid=document.getElementById('moves-grid');
+  grid.innerHTML='';
+  grid.className='moves-grid'+(side==='enemy'&&gameMode==='2p'?' p2-moves':'');
+  const char=side==='player'?playerChar:enemyChar;
+  const blocked=side==='player'?blockedMovesPlayer:blockedMovesEnemy;
+  let anyShown=false;
+  char.moves.forEach((move,i)=>{
+    if(blocked.includes(i)) return;
+    anyShown=true;
+    const btn=document.createElement('button');
+    btn.className='move-btn';
+    btn.innerHTML=`<span class="move-name">${move.name}</span><span class="move-meta"><span class="type-badge ${TYPES[move.type]?.cls||'t-normal'}">${TYPES[move.type]?.name||move.type}</span>${move.power>0?'&nbsp;POW: '+move.power:'&nbsp;EFECTO'}</span>`;
+    btn.onclick=()=>{if(currentTurn==='player')playerTurn(move,i);else p2Turn(move,i);};
+    grid.appendChild(btn);
+  });
+  if(!anyShown){
+    const btn=document.createElement('button');
+    btn.className='move-btn';
+    btn.innerHTML=`<span class="move-name">Arañazo</span><span class="move-meta"><span class="type-badge t-normal">Normal</span>&nbsp;POW: 8</span>`;
+    btn.onclick=()=>{if(currentTurn==='player')playerTurn(ARAÑAZO,-1);else p2Turn(ARAÑAZO,-1);};
+    grid.appendChild(btn);
+  }
+}
+
+function setMovesEnabled(on){document.querySelectorAll('.move-btn').forEach(b=>b.disabled=!on);}
+
+function updateTurnIndicator(){
+  const el=document.getElementById('turn-indicator');
+  if(gameMode==='1p'||gameMode==='1p_rev'||gameMode==='ai_vs_ai'){el.style.display='none';return;}
+  el.style.display='block';
+  if(currentTurn==='player'){el.className='turn-indicator p1turn';el.textContent=`🎮 TURNO DE ${playerChar.name.toUpperCase()} — JUGADOR 1`;}
+  else{el.className='turn-indicator p2turn';el.textContent=`🎮 TURNO DE ${enemyChar.name.toUpperCase()} — JUGADOR 2`;}
+}
+
+// ================================================================
+// TURNOS
+// ================================================================
+async function playerTurn(move,idx){
+  if(battleOver) return;
+  setMovesEnabled(false);
+
+  // Tortazos mutuos — ambos se dan tortazos automáticamente
+  if(tortazoTurns>0){
+    tortazoTurns--;
+    const pdmg=Math.max(1,Math.round(50*(0.85+Math.random()*0.15)));
+    const edmg=Math.max(1,Math.round(50*(0.85+Math.random()*0.15)));
+    playerHp=Math.max(0,playerHp-edmg);
+    enemyHp=Math.max(0,enemyHp-pdmg);
+    spawnFloat('-'+edmg,'player',false);
+    spawnFloat('-'+pdmg,'enemy',false);
+    updateHpBars();
+    setLog('▶ 👊 ¡'+playerChar.name+' y '+enemyChar.name+' se están dando tortazos! (-'+edmg+' / -'+pdmg+' HP) '+(tortazoTurns>0?tortazoTurns+' turno'+(tortazoTurns!==1?'s':'')+' más':'¡Se acaba la pelea de tortazos!'));
+    await delay(1200);
+    if(playerHp<=0){endBattle('enemy');return;}
+    if(enemyHp<=0){endBattle('player');return;}
+    // Si quedan turnos de tortazo, el turno del enemigo también se salta
+    if(tortazoTurns>0){
+      if(gameMode==='2p'){currentTurn='player';updateTurnIndicator();buildMoves('player');}
+      setMovesEnabled(true);return;
+    }
+    if(gameMode==='2p'){currentTurn='enemy';updateTurnIndicator();buildMoves('enemy');setMovesEnabled(true);}
+    else{await delay(500);await enemyAI();}
+    return;
+  }
+
+  // Cambio día/noche al inicio del turno
+  if(maybeChangeTimeOfDay()) setLog(`▶ <span style="color:${timeOfDay==='day'?'#ffcc00':'#aabbff'}">¡Ha ${timeOfDay==='day'?'amanecido ☀️':'anochecido 🌙'}!</span>`);
+
+  // Hiperpedo tick
+  if(playerStatus.hiperpedoTurns>0){
+    playerStatus.hiperpedoTurns--;
+    playerHp=Math.max(0,playerHp-4);
+    spawnFloat('-4','player',false);updateHpBars();updateStatusIcons();
+    if(playerHp<=0){endBattle('enemy');return;}
+  }
+
+  // Estufa de Rodrigo — cura 10 HP al dueño cada turno
+  if(rodrigoEstufaActive && playerChar.id==='rodrigo'){
+    playerHp=Math.min(playerChar.maxHp,playerHp+10);
+    spawnFloat('+10','player',true);updateHpBars();
+  }
+
+  // Bueno vs Riol chapa
+  if((playerChar.id==='bueno'&&enemyChar.id==='riol')||(playerChar.id==='riol'&&enemyChar.id==='bueno')){
+    if(Math.random()<0.5){
+      setLog(`▶ <span style="color:#ff88ff">¡Bueno y Riol se están dando la chapa! ¡Los dos pierden el turno!</span> 🗣️`);
+      await delay(1500);
+      if(gameMode==='2p'){currentTurn='player';updateTurnIndicator();buildMoves('player');}
+      setMovesEnabled(true);return;
+    }
+  }
+
+  if(playerStatus.skipTurn){playerStatus.skipTurn=false;updateStatusIcons();setLog(`▶ <span>${playerChar.name}</span> <span style="color:var(--muted)">no puede atacar este turno</span>`);await delay(1000);if(gameMode==='2p'){currentTurn='enemy';updateTurnIndicator();buildMoves('enemy');setMovesEnabled(true);}else await enemyAI();return;}
+  if(playerStatus.afonico>0){playerStatus.afonico--;updateStatusIcons();setLog(`▶ <span>${playerChar.name}</span> <span style="color:#ff88ff">🎤 está afónica y no puede atacar! (${playerStatus.afonico} turno${playerStatus.afonico!==1?'s':''} más)</span>`);await delay(1000);if(gameMode==='2p'){currentTurn='enemy';updateTurnIndicator();buildMoves('enemy');setMovesEnabled(true);}else await enemyAI();return;}
+  if(playerStatus.daleVuelta>0){playerStatus.daleVuelta--;updateStatusIcons();setLog(`▶ <span>${playerChar.name}</span> <span style="color:#ff88ff">🚶 está dándole una vuelta... (${playerStatus.daleVuelta} turno${playerStatus.daleVuelta!==1?'s':''} más)</span>`);await delay(1000);if(gameMode==='2p'){currentTurn='enemy';updateTurnIndicator();buildMoves('enemy');setMovesEnabled(true);}else await enemyAI();return;}
+  if(playerStatus.sleeping>0){playerStatus.sleeping--;updateStatusIcons();setLog(`▶ <span>${playerChar.name}</span> <span style="color:var(--muted)">está dormido 💤</span>`);await delay(1000);if(gameMode==='2p'){currentTurn='enemy';updateTurnIndicator();buildMoves('enemy');setMovesEnabled(true);}else await enemyAI();return;}
+  if(playerStatus.eatingAirfryer){playerStatus.eatingAirfryer=false;playerHp=Math.min(playerChar.maxHp,playerHp+2);updateHpBars();updateStatusIcons();setLog(`▶ <span>${playerChar.name}</span> <span style="color:var(--green)">se come la receta de Air fryer... +2 HP 🍗</span>`);await delay(1000);if(gameMode==='2p'){currentTurn='enemy';updateTurnIndicator();buildMoves('enemy');setMovesEnabled(true);}else await enemyAI();return;}
+
+  await executeAttack(move,idx,'player');
+  if(battleOver) return;
+
+  if(gameMode==='2p'){currentTurn='enemy';updateTurnIndicator();buildMoves('enemy');setMovesEnabled(true);}
+  else{await delay(700);await enemyAI();}
+}
+
+async function p2Turn(move,idx){
+  if(battleOver) return;
+  setMovesEnabled(false);
+  if(enemyStatus.skipTurn){enemyStatus.skipTurn=false;updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:var(--muted)">no puede atacar este turno</span>`);await delay(1000);currentTurn='player';updateTurnIndicator();buildMoves('player');setMovesEnabled(true);return;}
+  if(enemyStatus.afonico>0){enemyStatus.afonico--;updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:#ff88ff">🎤 está afónica y no puede atacar! (${enemyStatus.afonico} turno${enemyStatus.afonico!==1?'s':''} más)</span>`);await delay(1000);currentTurn='player';updateTurnIndicator();buildMoves('player');setMovesEnabled(true);return;}
+  if(enemyStatus.daleVuelta>0){enemyStatus.daleVuelta--;updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:#ff88ff">🚶 está dándole una vuelta... (${enemyStatus.daleVuelta} turno${enemyStatus.daleVuelta!==1?'s':''} más)</span>`);await delay(1000);currentTurn='player';updateTurnIndicator();buildMoves('player');setMovesEnabled(true);return;}
+  if(enemyStatus.sleeping>0){enemyStatus.sleeping--;updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:var(--muted)">está dormido 💤</span>`);await delay(1000);currentTurn='player';updateTurnIndicator();buildMoves('player');setMovesEnabled(true);return;}
+  if(enemyStatus.eatingAirfryer){enemyStatus.eatingAirfryer=false;enemyHp=Math.min(enemyChar.maxHp,enemyHp+2);updateHpBars();updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:var(--green)">se come la receta... +2 HP 🍗</span>`);await delay(1000);currentTurn='player';updateTurnIndicator();buildMoves('player');setMovesEnabled(true);return;}
+  await executeAttack(move,idx,'enemy');
+  if(battleOver) return;
+  await delay(700);currentTurn='player';updateTurnIndicator();buildMoves('player');setMovesEnabled(true);
+}
+
+async function enemyAI(){
+  if(battleOver) return;
+
+  // Cambio día/noche turno IA
+  if(maybeChangeTimeOfDay()){
+    setLog(`▶ <span style="color:${timeOfDay==='day'?'#ffcc00':'#aabbff'}">¡Ha ${timeOfDay==='day'?'amanecido ☀️':'anochecido 🌙'}!</span>`);
+    await delay(800);
+  }
+
+  // Hiperpedo tick
+  if(enemyStatus.hiperpedoTurns>0){
+    enemyStatus.hiperpedoTurns--;
+    enemyHp=Math.max(0,enemyHp-4);
+    spawnFloat('-4','enemy',false);updateHpBars();updateStatusIcons();
+    if(enemyHp<=0){endBattle('player');return;}
+  }
+
+  // Estufa de Rodrigo
+  if(rodrigoEstufaActive && enemyChar.id==='rodrigo'){
+    enemyHp=Math.min(enemyChar.maxHp,enemyHp+10);
+    spawnFloat('+10','enemy',true);updateHpBars();
+  }
+
+  if(enemyStatus.skipTurn){enemyStatus.skipTurn=false;updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:var(--muted)">no puede atacar este turno</span>`);await delay(900);setMovesEnabled(true);return;}
+  if(enemyStatus.afonico>0){enemyStatus.afonico--;updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:#ff88ff">🎤 está afónica y no puede atacar! (${enemyStatus.afonico} turno${enemyStatus.afonico!==1?'s':''} más)</span>`);await delay(900);setMovesEnabled(true);return;}
+  if(enemyStatus.daleVuelta>0){enemyStatus.daleVuelta--;updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:#ff88ff">🚶 está dándole una vuelta... (${enemyStatus.daleVuelta} turno${enemyStatus.daleVuelta!==1?'s':''} más)</span>`);await delay(900);setMovesEnabled(true);return;}
+  if(enemyStatus.sleeping>0){enemyStatus.sleeping--;updateStatusIcons();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:var(--muted)">está dormido 💤</span>`);await delay(900);setMovesEnabled(true);return;}
+  if(enemyStatus.eatingAirfryer){enemyStatus.eatingAirfryer=false;enemyHp=Math.min(enemyChar.maxHp,enemyHp+2);updateHpBars();setLog(`▶ <span>${enemyChar.name}</span> <span style="color:var(--green)">se come la receta... +2 HP 🍗</span>`);await delay(900);setMovesEnabled(true);return;}
+
+  const available=enemyChar.moves.map((m,i)=>({m,i})).filter(({i})=>!blockedMovesEnemy.includes(i));
+  const chosen=available.length>0?available[Math.floor(Math.random()*available.length)]:{m:ARAÑAZO,i:-1};
+  await executeAttack(chosen.m,chosen.i,'enemy');
+  if(!battleOver) setMovesEnabled(true);
+}
+
+// ================================================================
+// EJECUTAR ATAQUE
+// ================================================================
+async function executeAttack(move,idx,side){
+  const attacker  =side==='player'?playerChar:enemyChar;
+  const defender  =side==='player'?enemyChar :playerChar;
+  const atkSt     =side==='player'?playerStatus:enemyStatus;
+  const defSt     =side==='player'?enemyStatus :playerStatus;
+  const getDefHp  =()=>side==='player'?enemyHp :playerHp;
+  const getAtkHp  =()=>side==='player'?playerHp:enemyHp;
+  const setDefHp  =(v)=>{if(side==='player')enemyHp=v;else playerHp=v;};
+  const setAtkHp  =(v)=>{if(side==='player')playerHp=v;else enemyHp=v;};
+  const pAtkId    =side==='player'?'player-emoji':'enemy-emoji';
+  const pDefId    =side==='player'?'enemy-emoji' :'player-emoji';
+  const fDefSide  =side==='player'?'enemy':'player';
+  const fAtkSide  =side==='player'?'player':'enemy';
+
+  // Precisión
+  if(Math.random()>(atkSt.precision||1)){setLog(`▶ <span>${attacker.name}</span> intenta <span>${move.name}</span>... <span style="color:var(--muted)">¡falla!</span>`);await delay(900);return;}
+
+  // Ketonia — 50% de que el ataque falle si el atacante está en Ketonia
+  const atkInKetonia=side==='player'?ketoniaPlayer:ketoniaEnemy;
+  if(atkInKetonia&&Math.random()<0.5){
+    setLog('▶ '+attacker.name+' intenta '+move.name+'... <span style="color:#aa88ff">🌀 ¡Está en Ketonia y el ataque falla!</span>');
+    await delay(900);return;
+  }
+
+  // Sergio enamorado de Vane — 10% pierde el turno
+  if(attacker.id==='sergio'&&defender.id==='vane'&&Math.random()<0.10){
+    setLog('▶ <span>Sergio</span> va a atacar... <span style="color:#ff88ff">💘 ¡Sergio se ha enamorado de Vane y no puede atacar!</span>');
+    await delay(1000);return;
+  }
+
+  // ME LA PIDO — interceptar ataque del rival
+  if(melaPidoPending){
+    melaPidoPending=false;
+    const moveIdx=attacker.moves?attacker.moves.findIndex(m=>m.name===move.name):-1;
+    const blockedList=side==='player'?blockedMovesPlayer:blockedMovesEnemy;
+    if(moveIdx>=0&&!blockedList.includes(moveIdx)) blockedList.push(moveIdx);
+    animateEl(pAtkId,'attack-anim');
+    setLog(`▶ <span>${attacker.name}</span> intenta <span>${move.name}</span>... <span style="color:#ff88ff">🙏 ¡Sergio se lo había pedido! Bloqueado para siempre.</span>`);
+    buildMoves('player');
+    await delay(1200);return;
+  }
+
+  // Niño Policía falla 6/10
+  if(move.special==='niño_fallo'&&Math.random()<0.6){setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>... <span style="color:var(--muted)">¡el niño policía la caga! 👮</span>`);await delay(900);return;}
+
+  // Miguel esquiva — Inmultable activo
+  if(miguelDodgeActive&&defender.id==='miguel'&&Math.random()<0.20){setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>... <span style="color:#ff88ff">🏃 ¡Miguel esquiva como esquivó la multa!</span>`);await delay(1000);return;}
+
+  // Mikel abstracción 10%
+  if(defender.id==='mikel'&&Math.random()<0.10){setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>... <span style="color:#ff88ff">¡Mikel se abstrajo! 🧘</span>`);await delay(1000);return;}
+
+  // Mikel transmutación 10%
+  if(defender.id==='mikel'&&Math.random()<0.10){
+    const dmgBase=calcDamage(move,defender,atkSt,attacker);
+    setDefHp(Math.min(defender.maxHp,getDefHp()+dmgBase));
+    spawnFloat('+'+dmgBase,fDefSide,true);updateHpBars();
+    setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>... <span style="color:#ff88ff">✨ ¡Mikel transmuta el ataque! +${dmgBase} HP</span>`);
+    await delay(1000);return;
+  }
+
+  // Sergio vio el futuro
+  if(defSt.sawFuture){defSt.sawFuture=false;updateStatusIcons();setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>... <span style="color:#ff88ff">🔮 ¡${defender.name} lo vio venir!</span>`);await delay(1000);return;}
+
+  // Invisible — SIEMPRE antes de cualquier daño o curación
+  if(defSt.invisible>0){defSt.invisible--;updateStatusIcons();setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>... <span style="color:var(--muted)">¡${defender.name} está dándole una vuelta y no le encuentran! 💨</span>`);await delay(1000);return;}
+
+  // Escudo de Rodrigo
+  if(rodrigoEscudoTurns>0&&defender.id==='rodrigo'){
+    rodrigoEscudoTurns--;
+    setLog('▶ '+attacker.name+' usa '+move.name+'... 🛡️ ¡El escudo de Rodrigo bloquea el ataque! ('+rodrigoEscudoTurns+' turno'+(rodrigoEscudoTurns!==1?'s':'')+' restantes)');
+    await delay(1000);return;
+  }
+
+  // Tipo mujer no afecta a mujeres
+  if(move.type==='mujer'&&defender.gender==='f'){setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>... <span style="color:var(--muted)">¡los ataques Mujer no afectan a mujeres!</span>`);await delay(1000);return;}
+
+  // Inmunidades específicas
+  if(move.special==='chapa_feminista'&&defender.id==='pablo'){setLog(`▶ <span>${attacker.name}</span> usa <span>Chapa feminista</span>... <span style="color:var(--muted)">¡a Pablo le da igual!</span>`);await delay(1000);return;}
+  if(move.special==='chapa_feminista'&&defender.id==='ester'){setLog(`▶ <span>${attacker.name}</span> usa <span>Chapa feminista</span>... <span style="color:var(--muted)">¡Ester pasa de rollos!</span>`);await delay(1000);return;}
+  if(move.name==='Chapa comunista'&&defender.id==='ester'){setLog(`▶ <span>${attacker.name}</span> usa <span>Chapa comunista</span>... <span style="color:var(--muted)">¡Ester ni escucha!</span>`);await delay(1000);return;}
+  if(move.special==='arg_liberal'&&(defender.id==='riol'||defender.id==='rodrigo'||defender.id==='sergio')){setLog(`▶ <span>${attacker.name}</span> usa <span>Argumentación liberal</span>... <span style="color:var(--muted)">¡${defender.name} ni escucha!</span>`);await delay(1000);return;}
+  if(move.name==='Putos pensionistas'&&(defender.id==='rodrigo'||defender.id==='sergio')){setLog(`▶ <span>${attacker.name}</span> usa <span>Putos pensionistas</span>... <span style="color:var(--muted)">¡${defender.name} pasa de eso!</span>`);await delay(1000);return;}
+
+  // ATAQUES QUE CURAN SI EL RIVAL COMPARTE TIPO
+  // Caña contra alcohólico — se la toma y recupera vida
+  if(move.name==='Caña'&&defender.types.includes('alcoholico')){
+    const healAmt=Math.round(move.power*(0.85+Math.random()*0.15));
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    spawnFloat('+'+healAmt,fDefSide,true);
+    setDefHp(Math.min(defender.maxHp,getDefHp()+healAmt));
+    updateHpBars();setLastMoveType(side,move.type);
+    setLog('▶ <span>'+attacker.name+'</span> saca una caña... <span style="color:var(--green)">🍺 ¡'+defender.name+' se la toma y recupera '+healAmt+' HP!</span>');
+    await delay(1000);
+    if(!battleOver){ checkNuriaCaida(attacker,side); await checkVaneNuriaCameo(attacker,defender,side); }
+    return;
+  }
+
+  const healType=HEALING_ATTACKS[move.name];
+  if(healType&&defender.types.includes(healType)){
+    const healAmt=Math.round(move.power*(0.85+Math.random()*0.15));
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    spawnFloat('+'+healAmt,fDefSide,true);
+    setDefHp(Math.min(defender.maxHp,getDefHp()+healAmt));
+    updateHpBars();setLastMoveType(side,move.type);
+    setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>... <span style="color:var(--green)">¡${defender.name} es ${TYPES[healType].name} y se siente identificado! +${healAmt} HP 🤝</span>`);
+    await delay(1000);return;
+  }
+
+  // ===== EFECTOS ESPECIALES =====
+
+  if(move.special==='siesta'){const heal=Math.round(attacker.maxHp*0.20);setAtkHp(Math.min(attacker.maxHp,getAtkHp()+heal));updateHpBars();spawnFloat('+'+heal,fAtkSide,true);animateEl(pAtkId,'attack-anim');setLog(`▶ <span>${attacker.name}</span> usa <span>Siesta</span>... <span style="color:var(--green)">+${heal} HP 💤</span>`);await delay(1000);return;}
+
+  // SEPI! — no afecta a Vane ni a Nuria
+  if(move.special==='sepi'){
+    if(defender.id==='vane'||defender.id==='nuria'){
+      setLog('▶ <span>'+attacker.name+'</span> usa <span>Sepi!</span>... <span style="color:var(--muted)">¡'+defender.name+' no es sepiana y le da igual!</span>');
+      await delay(1000);return;
+    }
+    const dmg=calcDamage(move,defender,atkSt,attacker);
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    setLastMoveType(side,move.type);
+    setLog('▶ <span>'+attacker.name+'</span> usa <span>Sepi!</span> (-'+dmg+' HP)');
+    await delay(1000);await checkDeath(side);
+    if(!battleOver){ checkNuriaCaida(attacker,side); await checkVaneNuriaCameo(attacker,defender,side); }
+    return;
+  }
+
+  // MALDICIÓN DE MOCTEZUMA (Víctor)
+  if(move.special==='moctezuma'){
+    const roll=Math.random()*100;
+    let dmg=calcDamage(move,defender,atkSt,attacker);
+    let msg='';
+    if(roll<40){ msg='💥 ¡Explota por arriba!';}
+    else if(roll<80){ msg='💥 ¡Explota por abajo!';}
+    else{ dmg=Math.round(dmg*2); msg='💥💥 ¡Explota por arriba Y por abajo! x2';}
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    setLastMoveType(side,move.type);
+    setLog('▶ <span>'+attacker.name+'</span> lanza la Maldición de Moctezuma! <span style="color:#ff88ff">'+msg+' (-'+dmg+' HP)</span>');
+    await delay(1200);await checkDeath(side);return;
+  }
+
+  // KOALA (Vane) — se duerme 1 turno y recupera mitad de vida
+  if(move.special==='koala'){
+    const heal=Math.round(attacker.maxHp*0.5);
+    setAtkHp(Math.min(attacker.maxHp,getAtkHp()+heal));
+    atkSt.sleeping=1;updateHpBars();updateStatusIcons();
+    spawnFloat('+'+heal,fAtkSide,true);
+    animateEl(pAtkId,'attack-anim');
+    setLog('▶ <span>'+attacker.name+'</span> entra en modo Koala... <span style="color:var(--green)">🐨 +'+heal+' HP! Pero se duerme 1 turno.</span>');
+    await delay(1000);return;
+  }
+
+  // KETAZO (Nuria) — daño + rival va a Ketonia
+  if(move.special==='ketazo'){
+    const dmg=calcDamage(move,defender,atkSt,attacker);
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    // El RIVAL (defensor) va a Ketonia
+    if(side==='player') ketoniaEnemy=true; else ketoniaPlayer=true;
+    setLastMoveType(side,move.type);
+    setLog('▶ <span>'+attacker.name+'</span> usa Ketazo! (-'+dmg+' HP) <span style="color:#aa88ff">🌀 ¡'+defender.name+' se va a Ketonia! Sus ataques fallarán el 50% del tiempo.</span>');
+    await delay(1000);await checkDeath(side);
+    if(!battleOver) await checkVaneNuriaCameo(attacker,defender,side);
+    return;
+  }
+
+  // LATIGAZO CON LA TRENZA (Vane) — afecta también a mujeres
+  if(move.special==='latigazo_trenza'){
+    const dmg=calcDamage(move,defender,atkSt,attacker);
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    setLastMoveType(side,move.type);
+    setLog('▶ <span>'+attacker.name+'</span> usa Garras de Raxet! <span style="color:#ff88ff">🐾 (-'+dmg+' HP) ¡No se salva nadie!</span>');
+    await delay(1000);await checkDeath(side);
+    if(!battleOver) await checkVaneNuriaCameo(attacker,defender,side);
+    return;
+  }
+
+  if(move.special==='rivotril'){
+    const dmg=calcDamage(move,defender,atkSt,attacker);
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    defSt.sleeping=2;updateStatusIcons();setLastMoveType(side,move.type);
+    setLog(`▶ <span>${attacker.name}</span> usa <span>Rivotril</span>! (-${dmg} HP) <span style="color:#ff88ff">💊 ¡${defender.name} se queda dormido 2 turnos!</span>`);
+    await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='cantar_pulmon'){
+    const dmg=calcDamage(move,defender,atkSt,attacker);
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    atkSt.afonico=2;updateStatusIcons();setLastMoveType(side,move.type);
+    setLog('▶ <span>'+attacker.name+'</span> grita <span>¡Es esta cobardía!</span> (-'+dmg+' HP) <span style="color:#ff88ff">🎤 ¡Pero queda afónica 2 turnos!</span>');
+    await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='moni'){
+    if(Math.random()<0.15){
+      setLog('▶ '+attacker.name+' llama a Moni... ¡Moni no hace caso! 🐕');
+      await delay(1000);return;
+    }
+    const dmg=calcDamage(move,defender,atkSt,attacker);
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    setLastMoveType(side,move.type);
+    setLog('▶ '+attacker.name+' grita ¡MONI!! (-'+dmg+' HP) 🐕');
+    await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='dale_vuelta'){
+    defSt.daleVuelta=2;
+    updateStatusIcons();
+    animateEl(pAtkId,'attack-anim');
+    setLog('▶ '+attacker.name+' manda a '+defender.name+' a dar una vuelta... 🚶 ¡'+defender.name+' no puede atacar 2 turnos!');
+    await delay(1000);return;
+  }
+
+  if(move.special==='bomba_de_humo'){
+    atkSt.invisible=2;updateStatusIcons();animateEl(pAtkId,'attack-anim');
+    const bMsg='▶ '+attacker.name+' usa Bomba de humo... ¡invisible 2 turnos! 💨';
+    setLog(bMsg);
+    await delay(1000);return;
+  }
+
+  if(move.special==='invencion'){
+    animateEl(pAtkId,'attack-anim');
+
+    // Calcular opciones disponibles y sus pesos
+    const opts=[];
+    if(!rodrigoEstufaActive)        opts.push('estufa');
+    opts.push('lanzapatatas'); // nunca se bloquea
+    if(rodrigoEscudoTurns===0)      opts.push('escudo');
+    // El puñetazo siempre está, con peso extra por cada opción bloqueada
+    const blockedCount=(rodrigoEstufaActive?1:0)+(rodrigoEscudoTurns>0?1:0);
+    const punchWeight=40+blockedCount*20; // base 40% + 20% por cada bloqueada
+
+    // Construir tabla de probabilidades
+    const table=[];
+    opts.forEach(o=>table.push({name:o,weight:20}));
+    table.push({name:'puñetazo',weight:punchWeight});
+    const total=table.reduce((s,t)=>s+t.weight,0);
+    const roll=Math.random()*total;
+    let acc=0, chosen='puñetazo';
+    for(const t of table){ acc+=t.weight; if(roll<acc){chosen=t.name;break;} }
+
+    if(chosen==='estufa'){
+      rodrigoEstufaActive=true;
+      setLog('▶ <span>'+attacker.name+'</span> inventa... <span style="color:#ff8800">🔥 ¡UNA ESTUFA! Rodrigo recuperará 10 HP cada turno para siempre.</span>');
+      await delay(1200);return;
+    }
+    if(chosen==='lanzapatatas'){
+      const dmg=Math.round(calcDamage(move,defender,atkSt,attacker)*2.5);
+      await delay(300);
+      animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+      setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+      setLastMoveType(side,move.type);
+      setLog('▶ <span>'+attacker.name+'</span> inventa... <span style="color:#ff88ff">🥔 ¡UN LANZA PATATAS! ¡Impacto brutal! (-'+dmg+' HP)</span>');
+      await delay(1000);await checkDeath(side);return;
+    }
+    if(chosen==='escudo'){
+      rodrigoEscudoTurns=2;
+      setLog('▶ <span>'+attacker.name+'</span> inventa... <span style="color:#88eeff">🛡️ ¡UN ESCUDO! Rodrigo bloqueará los próximos 2 ataques.</span>');
+      await delay(1200);return;
+    }
+    // Puñetazo
+    const dmg=calcDamage(move,defender,atkSt,attacker);
+    await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    setLastMoveType(side,move.type);
+    setLog('▶ <span>'+attacker.name+'</span> inventa... <span style="color:var(--muted)">👊 un puñetazo. Qué decepción. (-'+dmg+' HP)</span>');
+    await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='tortazo'){
+    // x2 si el último ataque del atacante fue alcohólico
+    const lastType=side==='player'?playerLastMoveType:enemyLastMoveType;
+    let dmg=calcDamage(move,defender,atkSt,attacker);
+    let extra='';
+    if(lastType==='alcoholico'){
+      dmg=Math.round(dmg*2);
+      extra=' <span style="color:var(--green)">¡x2 con resaca! 🍺</span>';
+    }
+    // 50% tortazos mutuos si el rival es Viti o Bueno
+    if((defender.id==='viti'||defender.id==='bueno')&&Math.random()<0.5){
+      tortazoTurns=2;
+      setLog('▶ <span>'+attacker.name+'</span> lanza un Tortazo a <span>'+defender.name+'</span>... <span style="color:#ff88ff">👊👊 ¡Se lían a tortazos durante 2 turnos!</span>');
+      await delay(1200);
+      setMovesEnabled(true);return;
+    }
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    setLastMoveType(side,move.type);
+    setLog('▶ <span>'+attacker.name+'</span> usa <span>Tortazo</span>!'+extra+' (-'+dmg+' HP)');
+    await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='inmultable'){
+    // Daño normal + activa esquiva de Miguel
+    const dmg=calcDamage(move,defender,atkSt,attacker);
+    animateEl(pAtkId,'attack-anim');await delay(300);
+    animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();
+    miguelDodgeActive=true;
+    setLastMoveType(side,move.type);
+    setLog(`▶ <span>${attacker.name}</span> usa <span>Inmultable</span>! (-${dmg} HP) <span style="color:#ff88ff">🏃 ¡Miguel ya esquivó la multa y ahora esquiva el 20% de los ataques!</span>`);
+    await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='me_la_pido'){melaPidoPending=true;animateEl(pAtkId,'attack-anim');setLog(`▶ <span>${attacker.name}</span> usa <span>Me la pido</span>... <span style="color:#ff88ff">🙏 ¡Sergio se pide el siguiente ataque del rival!</span>`);await delay(1200);return;}
+
+  if(move.special==='tirar_cartas'){
+    const roll=Math.random()*100;
+    animateEl(pAtkId,'attack-anim');
+    if(roll<49){const dmg=calcDamage(move,defender,atkSt,attacker);await delay(300);animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();setLastMoveType(side,move.type);setLog(`▶ <span>${attacker.name}</span> tira las cartas... <span style="color:#ff88ff">🃏 ¡Las cartas dicen dolor! (-${dmg} HP)</span>`);await delay(1000);await checkDeath(side);}
+    else if(roll<74){atkSt.sawFuture=true;updateStatusIcons();setLog(`▶ <span>${attacker.name}</span> tira las cartas... <span style="color:#ff88ff">🔮 ¡Ve el futuro! Esquivará el próximo ataque.</span>`);await delay(1000);}
+    else if(roll<99){setAtkHp(Math.min(attacker.maxHp,getAtkHp()+30));spawnFloat('+30',fAtkSide,true);updateHpBars();setLog(`▶ <span>${attacker.name}</span> tira las cartas... <span style="color:var(--green)">🃏 ¡El tarot dice que hoy no es tu día de morir! +30 HP</span>`);await delay(1000);}
+    else{setDefHp(0);updateHpBars();animateEl(pDefId,'shake');setLog(`▶ <span>${attacker.name}</span> tira las cartas... <span style="color:#ff88ff">💀 ¡LAS CARTAS HAN PREDICHO LA MUERTE DE ${defender.name.toUpperCase()}!</span>`);await delay(1500);await checkDeath(side);}
+    return;
+  }
+
+  if(move.special==='es_jupiter'){
+    if(timeOfDay==='day'){setLog(`▶ <span>${attacker.name}</span> señala a Júpiter... <span style="color:var(--muted)">☀️ ¡De día no se ven las estrellas!</span>`);await delay(1000);return;}
+    const dmg=calcDamage(move,defender,atkSt,attacker);animateEl(pAtkId,'attack-anim');await delay(300);animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();setLastMoveType(side,move.type);
+    let extra='';if(defender.gender==='f'&&Math.random()<0.10){defSt.skipTurn=true;updateStatusIcons();extra=` <span style="color:#ff88ff">⭐ ¡${defender.name} se quedó mirando las estrellas!</span>`;}
+    setLog(`▶ <span>${attacker.name}</span> señala a Júpiter... <span style="color:#ff88ff">⭐ ¡Eso es Júpiter!</span> (-${dmg} HP)${extra}`);await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='hiperpedo'){
+    const dmg=calcDamage(move,defender,atkSt,attacker);animateEl(pAtkId,'attack-anim');await delay(300);animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();defSt.hiperpedoTurns=2;updateStatusIcons();setLastMoveType(side,move.type);
+    setLog(`▶ <span>${attacker.name}</span> usa <span>Hiperpedo</span>! (-${dmg} HP) <span style="color:#ff88ff">💨 ¡4 HP de daño por turno durante 2 turnos!</span>`);await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='air_fryer'){
+    const dmg=calcDamage(move,defender,atkSt,attacker);animateEl(pAtkId,'attack-anim');await delay(300);animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();atkSt.eatingAirfryer=true;updateStatusIcons();setLastMoveType(side,move.type);
+    setLog(`▶ <span>${attacker.name}</span> usa <span>Receta de Air fryer</span>! (-${dmg} HP) <span style="color:#ff88ff">🍗 El turno siguiente se la come...</span>`);await delay(1000);await checkDeath(side);return;
+  }
+
+  if(move.special==='terremoto'){
+    const rivalLast=side==='player'?enemyLastMoveType:playerLastMoveType;
+    if(rivalLast==='porrero'){setLog(`▶ <span>${attacker.name}</span> usa <span>Terremoto</span>... <span style="color:var(--muted)">¡${defender.name} va flotando y no le afecta! 🌿</span>`);await delay(1000);return;}
+  }
+
+  if(move.special==='llamar_miguel'){
+    const miguelData=CHARACTERS.find(c=>c.id==='miguel');
+    if(miguelData&&!julitoBecameMiguel){
+      julitoBecameMiguel=true;
+      const newChar={...miguelData,maxHp:Math.round(miguelData.maxHp*powerMult)};
+      if(side==='player'){playerChar=newChar;playerHp=Math.min(newChar.maxHp,playerHp);document.getElementById('player-name-label').textContent=newChar.name;document.getElementById('player-emoji').textContent=getEmoji('miguel');}
+      else{enemyChar=newChar;enemyHp=Math.min(newChar.maxHp,enemyHp);document.getElementById('enemy-name-label').textContent=newChar.name;document.getElementById('enemy-emoji').textContent=getEmoji('miguel');}
+      updateHpBars();setLog(`▶ <span>${attacker.name}</span> llama a Miguel... <span style="color:#ff88ff">📞 ¡MIGUEL APARECE!</span> 🥊`);await delay(1500);buildMoves(side);return;
+    }
+  }
+
+  if(move.special==='a_por_los_rojos'&&defender.id==='pablo'){defSt.precision=0.75;defSt.enfadado=true;updateStatusIcons();}
+
+  if(move.special==='buenas_noches'){
+    const dmg=calcDamage(move,defender,atkSt,attacker);const heal=Math.round(attacker.maxHp*0.25);
+    animateEl(pAtkId,'attack-anim');await delay(300);animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+    setDefHp(Math.max(0,getDefHp()-dmg));setAtkHp(Math.min(attacker.maxHp,getAtkHp()+heal));spawnFloat('+'+heal,fAtkSide,true);
+    atkSt.sleeping=1;updateHpBars();updateStatusIcons();setLastMoveType(side,move.type);
+    setLog(`▶ <span>${attacker.name}</span> usa <span>Buenas noches</span>! (-${dmg} HP, +${heal} HP) <span style="color:#ff88ff">💤 ¡Se queda dormido!</span>`);
+    await delay(1200);await checkDeath(side);return;
+  }
+
+  if(move.special==='patatas_del_churrero'){
+    const rivalLast=side==='player'?enemyLastMoveType:playerLastMoveType;
+    if(rivalLast==='porrero'){setDefHp(Math.min(defender.maxHp,getDefHp()+20));spawnFloat('+20',fDefSide,true);updateHpBars();setLastMoveType(side,move.type);setLog(`▶ <span>${attacker.name}</span> saca las patatas... <span style="color:var(--green)">¡${defender.name} estaba porrillo y se las come! +20 HP 🥔</span>`);await delay(1200);return;}
+    else if(rivalLast==='farlopero'){const dmg=Math.round(calcDamage(move,defender,atkSt,attacker)*2);animateEl(pAtkId,'attack-anim');await delay(300);animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();setLastMoveType(side,move.type);setLog(`▶ <span>${attacker.name}</span> saca las patatas... <span style="color:#ff88ff">¡${defender.name} iba farlopero y no puede comer! x2 💊🥔 (-${dmg} HP)</span>`);await delay(1000);await checkDeath(side);return;}
+  }
+
+  // DAÑO NORMAL
+  let dmg=calcDamage(move,defender,atkSt,attacker);
+  let logTxt='';
+  if(defender.id==='riol'&&move.type==='porrero'){dmg=Math.round(move.power*5);logTxt=`<span style="color:#ff88ff">¡RIOL x5 PORRERO! 💥</span> `;}
+  else if((playerChar.id==='bueno'&&enemyChar.id==='laura')||(playerChar.id==='laura'&&enemyChar.id==='bueno')){if(getAtkHp()/attacker.maxHp<0.2){dmg=Math.round(dmg*5);logTxt=`<span style="color:#ff88ff">¡RIVALIDAD DE HERMANOS! x5 💢</span> `;}}
+  else{const mult=getTypeMultiplier(move.type,defender.types,timeOfDay);if(mult>1)logTxt=`<span style="color:var(--green)">¡Muy efectivo!</span> `;else if(mult<1)logTxt=`<span style="color:var(--muted)">No muy efectivo...</span> `;}
+  if(move.special==='a_por_los_rojos'&&defender.id==='pablo') logTxt+=`<span style="color:#ff88ff">¡Pablo se enfada! -25% precisión 😤</span> `;
+
+  animateEl(pAtkId,'attack-anim');await delay(300);animateEl(pDefId,'shake');spawnFloat('-'+dmg,fDefSide,false);
+  setDefHp(Math.max(0,getDefHp()-dmg));updateHpBars();setLastMoveType(side,move.type);
+  setLog(`▶ <span>${attacker.name}</span> usa <span>${move.name}</span>! ${logTxt}(-${dmg} HP)`);
+  await delay(1000);await checkDeath(side);
+  if(!battleOver){
+    checkNuriaCaida(attacker,side);
+    await checkVaneNuriaCameo(attacker,defender,side);
+  }
+}
+
+function setLastMoveType(side,type){if(side==='player')playerLastMoveType=type;else enemyLastMoveType=type;}
+
+// Nuria se cae — comprueba al atacar
+function checkNuriaCaida(attacker, side){
+  if(attacker.id==='nuria' && !nuriaHasCaido && Math.random()<0.20){
+    nuriaHasCaido=true;
+    setLog(document.getElementById('log-box').innerHTML+'<br><span style="color:#ff88ff">🩼 ¡Nuria se ha caído! Pero se levanta con muletas... sus ataques harán x2 de ahora en adelante.</span>');
+  }
+}
+
+// Cameo de Vane/Nuria — 20% de que aparezca la otra y ataque
+async function checkVaneNuriaCameo(attacker, defender, side){
+  const fDefSide=side==='player'?'enemy':'player';
+  const pDefId  =side==='player'?'enemy-emoji':'player-emoji';
+  const setDefHp=(v)=>{if(side==='player')enemyHp=v;else playerHp=v;};
+  const getDefHp=()=>side==='player'?enemyHp:playerHp;
+
+  let cameoChar=null;
+  if(attacker.id==='nuria' && Math.random()<0.20){
+    cameoChar=CHARACTERS.find(c=>c.id==='vane');
+  } else if(attacker.id==='vane' && Math.random()<0.20){
+    cameoChar=CHARACTERS.find(c=>c.id==='nuria');
+  }
+  if(!cameoChar) return;
+
+  const cMove=cameoChar.moves.filter(m=>m.power>0)[Math.floor(Math.random()*cameoChar.moves.filter(m=>m.power>0).length)];
+  const dmg=Math.max(1,Math.round(cMove.power*(0.85+Math.random()*0.15)));
+  animateEl(pDefId,'shake');
+  spawnFloat('-'+dmg,fDefSide,false);
+  setDefHp(Math.max(0,getDefHp()-dmg));
+  updateHpBars();
+  setLog(document.getElementById('log-box').innerHTML+'<br><span style="color:#ff88ff">✨ ¡Apareció '+cameoChar.name+' y usó '+cMove.name+'! (-'+dmg+' HP)</span>');
+  await delay(800);
+  await checkDeath(side);
+}
+
+function calcDamage(move,defender,atkSt,attacker){
+  if(move.power===0) return 0;
+  const mult=getTypeMultiplier(move.type,defender.types,timeOfDay);
+  const dm=atkSt?atkSt.damageMult:1;
+  const muletas=(attacker&&attacker.id==='nuria'&&nuriaHasCaido)?2:1;
+  return Math.max(1,Math.round(move.power*mult*dm*muletas*(0.85+Math.random()*0.15)));
+}
+
+async function checkDeath(attackerSide){
+  const defHp=attackerSide==='player'?enemyHp:playerHp;
+  const defChar=attackerSide==='player'?enemyChar:playerChar;
+  const setDHp=(v)=>{if(attackerSide==='player')enemyHp=v;else playerHp=v;};
+  if(defHp<=0){
+    if(defChar.id==='bueno'&&!buenoResurrected&&Math.random()<0.25){
+      buenoResurrected=true;const revHp=Math.round(defChar.maxHp*0.5);setDHp(revHp);updateHpBars();
+      setLog(`<span style="color:#ff88ff">💪 ¡YO NO ME VOY A CASA! ¡Bueno vuelve con ${revHp} HP!</span>`);
+      await delay(1800);if(gameMode==='2p'&&attackerSide==='player'){currentTurn='enemy';updateTurnIndicator();buildMoves('enemy');}
+      setMovesEnabled(true);return;
+    }
+    endBattle(attackerSide);
+  }
+}
+
+function endBattle(winnerSide){
+  battleOver=true;tournWinnerSide=winnerSide;
+  showScreen('screen-result');
+  const win=winnerSide==='player'?playerChar:enemyChar;
+  const los=winnerSide==='player'?enemyChar :playerChar;
+  document.getElementById('result-title').textContent=`🏆 ¡${win.name} gana!`;
+  document.getElementById('result-msg').textContent=winnerSide==='player'?`${los.name} ha caído.`:`${los.name} ha perdido.`;
+  document.getElementById('result-emoji-player').textContent=getEmoji(playerChar.id);
+  document.getElementById('result-emoji-enemy').textContent=getEmoji(enemyChar.id);
+  document.getElementById('result-name-player').textContent=playerChar.name+(winnerSide==='player'?' 🏆':'');
+  document.getElementById('result-name-enemy').textContent=enemyChar.name+(winnerSide==='enemy'?' 🏆':'');
+  document.getElementById('result-name-player').textContent=playerChar.name;
+  document.getElementById('result-name-enemy').textContent=enemyChar.name;
+
+  const isTournament=gameMode==='t4'||gameMode==='t8'||tournBracket.length>0;
+  document.getElementById('btn-after-result').textContent=isTournament?'▶ VER CUADRO':'🔄 OTRA VEZ';
+}
+
+function afterResult(){
+  if(tournBracket.length>0){
+    // Registrar ganador en el cuadro
+    const info=getTournMatch(tournCurrentMatch);
+    if(info){
+      // El ganador real es el personaje que ganó, independientemente del lado
+      const winnerChar=tournWinnerSide==='player'?playerChar:enemyChar;
+      tournBracket[info.r][info.m].winner=winnerChar;
+      const nextRound=info.r+1;
+      if(nextRound<tournBracket.length){
+        const nextMatchIdx=Math.floor(info.m/2);
+        const slot=info.m%2===0?'p1':'p2';
+        tournBracket[nextRound][nextMatchIdx][slot]=winnerChar;
+      }
+    }
+    tournCurrentMatch++;
+    const totalMatches=tournBracket.reduce((s,r)=>s+r.length,0);
+    if(tournCurrentMatch>=totalMatches){
+      const finalMatch=tournBracket[tournBracket.length-1][0];
+      showBracket();
+      setTimeout(()=>{
+        document.getElementById('bracket-display').innerHTML+=`<p style="text-align:center;font-family:'VT323',monospace;font-size:1.5rem;color:var(--yellow);margin-top:16px">🏆 ¡${finalMatch.winner?.name||'???'} es el CAMPEÓN!</p>`;
+      },300);
+      document.querySelector('#screen-bracket .btn-main').textContent='🔄 NUEVO TORNEO';
+      document.querySelector('#screen-bracket .btn-main').onclick=restartGame;
+    } else {
+      // Saltar automáticamente partidas IA vs IA
+      const nextInfo=getTournMatch(tournCurrentMatch);
+      if(nextInfo){
+        const p1Human=nextInfo.match.p1&&(nextInfo.match.p1.isHuman||false);
+        const p2Human=nextInfo.match.p2&&(nextInfo.match.p2.isHuman||false);
+        if(!p1Human&&!p2Human){
+          showBracket();
+          // El botón del cuadro resolverá la IA vs IA automáticamente
+        } else {
+          showBracket();
+        }
+      }
+    }
+  } else {
+    restartGame();
+  }
+}
+
+// ================================================================
+// UI HELPERS
+// ================================================================
+function updateHpBars(){
+  ['player','enemy'].forEach(side=>{
+    const char=side==='player'?playerChar:enemyChar;
+    const hp=side==='player'?playerHp:enemyHp;
+    const pct=Math.max(0,(hp/char.maxHp)*100);
+    const bar=document.getElementById(`${side}-hp-bar`);
+    bar.style.width=pct+'%';
+    bar.style.background=pct>50?'var(--green)':pct>20?'var(--yellow)':'var(--red)';
+    document.getElementById(`${side}-hp-text`).textContent=`${hp} / ${char.maxHp} HP`;
+  });
+}
+
+function updateStatusIcons(){
+  ['player','enemy'].forEach(side=>{
+    const st=side==='player'?playerStatus:enemyStatus;
+    const icons=[];
+    if(st.invisible>0) icons.push('👻');
+    if(st.sleeping>0)  icons.push('💤');
+    if(st.daleVuelta>0) icons.push('🚶');
+    if(st.afonico>0)   icons.push('🎤');
+    if(st.enfadado)    icons.push('😤');
+    if(st.sawFuture)   icons.push('🔮');
+    if(st.skipTurn)    icons.push('⏸️');
+    if(st.eatingAirfryer) icons.push('🍗');
+    if(st.hiperpedoTurns>0) icons.push('💨');
+    document.getElementById(`${side}-status`).textContent=icons.join(' ');
+    const ph=document.getElementById(`${side}-emoji`);
+    if(st.invisible>0) ph.classList.add('invisible'); else ph.classList.remove('invisible');
+    if(st.sleeping>0)  ph.classList.add('sleeping');  else ph.classList.remove('sleeping');
+  });
+}
+
+function setLog(html){document.getElementById('log-box').innerHTML=html;}
+function animateEl(id,cls){const el=document.getElementById(id);el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),500);}
+function spawnFloat(text,side,heal){const arena=document.getElementById('arena');const d=document.createElement('div');d.className=heal?'heal-float':'dmg-float';d.textContent=text;d.style.left=side==='enemy'?'62%':'8%';d.style.top='35%';arena.appendChild(d);setTimeout(()=>d.remove(),1000);}
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// Flecha de scroll
+function updateScrollHint(){
+  const hint=document.getElementById('scroll-hint');
+  if(!hint) return;
+  const scrollable=document.documentElement.scrollHeight>window.innerHeight+10;
+  const atBottom=window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-10;
+  hint.className='scroll-hint'+(scrollable&&!atBottom?' visible':'');
+}
+window.addEventListener('scroll',updateScrollHint);
+window.addEventListener('resize',updateScrollHint);
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  setTimeout(updateScrollHint,100);
+}
+
+function restartGame(){
+  playerChar=enemyChar=null;buenoResurrected=false;julitoBecameMiguel=false;
+  melaPidoPending=false;miguelDodgeActive=false;sergioPasswordVerified=false;
+  blockedMovesPlayer=[];blockedMovesEnemy=[];
+  tournBracket=[];tournCurrentMatch=0;tournSlots=[];
+  selectedPower=0;
+  document.getElementById('btn-power-confirm').disabled=true;
+  document.querySelectorAll('[id^="pow-x"]').forEach(b=>b.classList.remove('selected'));
+  showScreen('screen-mode');
+}
+
+// ================================================================
+// MALDICIÓN DE MOCTEZUMA — añadir en executeAttack
+// ================================================================
+// (se llama desde executeAttack con special==='moctezuma')
+
+// ================================================================
+// 2 VS 2
+// ================================================================
+let team1=[null,null]; // personajes equipo 1
+let team2=[null,null]; // personajes equipo 2
+let team1Hp=[0,0];
+let team2Hp=[0,0];
+let team1Status=[{},{} ];
+let team2Status=[{},{} ];
+let v2selecting=1; // qué equipo está seleccionando
+let v2selected=[]; // temporalmente los seleccionados del equipo actual
+let v2humanTeams=1; // 1 = solo equipo 1 humano, 2 = ambos humanos
+let v2turnOrder=[]; // [{team:1,idx:0},{team:2,idx:0},{team:1,idx:1},{team:2,idx:1}]
+let v2turnPos=0;
+let v2pendingMove=null; // ataque elegido esperando objetivo
+let v2battleOver=false;
+
+function start2v2Flow(){
+  v2selecting=1;
+  v2selected=[];
+  // Mostrar selector 1P o 2P para el 2vs2
+  const grid=document.getElementById('humans-btn-grid');
+  grid.innerHTML='';
+  selectedHumans=0;
+  document.getElementById('btn-humans-confirm').disabled=true;
+  document.querySelector('#screen-tourn-humans .section-title').textContent='▶ ¿CUÁNTOS JUGADORES HUMANOS?';
+
+  [{n:1,label:'1 Humano',sub:'Tú vs IA'},{n:2,label:'2 Humanos',sub:'Cada uno elige su equipo'}].forEach(opt=>{
+    const btn=document.createElement('div');
+    btn.className='big-btn';
+    btn.innerHTML=`<span class="big-icon">${opt.n===1?'🕹️':'🎮🎮'}</span>${opt.label}<div style="font-family:'VT323',monospace;font-size:0.8rem;color:#88eeff;margin-top:5px">${opt.sub}</div>`;
+    btn.onclick=()=>{
+      selectedHumans=opt.n;
+      document.querySelectorAll('#humans-btn-grid .big-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('btn-humans-confirm').disabled=false;
+    };
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('btn-humans-confirm').onclick=()=>{
+    v2humanTeams=selectedHumans;
+    // Restaurar onclick para torneo
+    document.getElementById('btn-humans-confirm').onclick=confirmHumans;
+    build2v2SelectGrid(1);
+    showScreen('screen-2v2-select');
+  };
+
+  showScreen('screen-tourn-humans');
+}
+
+function build2v2SelectGrid(teamNum){
+  const grid=document.getElementById('select-grid-2v2');
+  grid.innerHTML='';
+  document.getElementById('2v2-select-title').textContent=`▶ EQUIPO ${teamNum} — elige 2 luchadores`;
+  document.getElementById('2v2-selected-info').textContent='';
+  document.getElementById('btn-2v2-confirm').disabled=true;
+  v2selected=[];
+  CHARACTERS.forEach(c=>{
+    const div=document.createElement('div');
+    div.className='char-card'+(c.secret?' secret':'');
+    div.id=`card-2v2-${c.id}`;
+    div.onclick=()=>select2v2Char(c,div);
+    const emoji=document.createElement('div');
+    emoji.className='char-photo';
+    emoji.textContent=c.secret?'???':getEmoji(c.id);
+    emoji.style.fontSize=c.secret?'1.2rem':'2.2rem';
+    const types=c.secret?'<span class="type-badge t-secreto">???</span>':c.types.map(t=>`<span class="type-badge ${TYPES[t].cls}">${TYPES[t].name}</span>`).join('');
+    div.appendChild(emoji);
+    div.innerHTML+=`<div class="char-name">${c.name}${c.secret?'':' '+(c.gender==='f'?'♀':'♂')}</div><div class="char-types">${types}</div><div class="char-hp-label">${c.secret?'HP: ???':'HP: '+Math.round(c.maxHp*powerMult)}</div>`;
+    grid.appendChild(div);
+  });
+}
+
+function select2v2Char(c,div){
+  const alreadyIdx=v2selected.findIndex(s=>s.id===c.id);
+  if(alreadyIdx>=0){
+    v2selected.splice(alreadyIdx,1);
+    div.classList.remove('selected');
+  } else {
+    if(v2selected.length>=2) return;
+    v2selected.push(c);
+    div.classList.add('selected');
+  }
+  document.getElementById('2v2-selected-info').textContent=
+    v2selected.length===0?'':v2selected.length===1?`✓ ${v2selected[0].name}`:`✓ ${v2selected[0].name} + ${v2selected[1].name}`;
+  document.getElementById('btn-2v2-confirm').disabled=v2selected.length!==2;
+}
+
+function confirm2v2Team(){
+  if(v2selecting===1){
+    const hasSergio=v2selected.some(c=>c.secret);
+    if(hasSergio&&!sergioPasswordVerified){
+      askPassword('Equipo 1',(ok)=>{
+        sergioPasswordVerified=ok;
+        if(!ok){
+          const pen=PENALIZADOS[Math.floor(Math.random()*PENALIZADOS.length)];
+          v2selected=v2selected.map(c=>c.secret?pen:c);
+        }
+        team1=[{...v2selected[0],maxHp:Math.round(v2selected[0].maxHp*powerMult)},
+               {...v2selected[1],maxHp:Math.round(v2selected[1].maxHp*powerMult)}];
+        if(v2humanTeams===1){ finishTeam2Selection(); }
+        else{ v2selecting=2; build2v2SelectGrid(2); }
+      });
+      return;
+    }
+    team1=[{...v2selected[0],maxHp:Math.round(v2selected[0].maxHp*powerMult)},
+           {...v2selected[1],maxHp:Math.round(v2selected[1].maxHp*powerMult)}];
+    if(v2humanTeams===1){
+      finishTeam2Selection();
+    } else {
+      v2selecting=2;
+      build2v2SelectGrid(2);
+    }
+  } else {
+    const hasSergio=v2selected.some(c=>c.secret);
+    if(hasSergio&&!sergioPasswordVerified){
+      askPassword('Equipo 2',(ok)=>{
+        sergioPasswordVerified=ok;
+        if(!ok){
+          const pen=PENALIZADOS[Math.floor(Math.random()*PENALIZADOS.length)];
+          v2selected=v2selected.map(c=>c.secret?pen:c);
+        }
+        finishTeam2Selection();
+      });
+      return;
+    }
+    finishTeam2Selection();
+  }
+}
+
+function finishTeam2Selection(){
+  if(v2humanTeams===1){
+    // IA — personajes random sin repetir con equipo 1
+    const usedIds=team1.map(c=>c.id);
+    const avail=CHARACTERS.filter(c=>!c.secret&&!usedIds.includes(c.id)).sort(()=>Math.random()-0.5);
+    team2=[{...avail[0],maxHp:Math.round(avail[0].maxHp*powerMult)},
+           {...avail[1],maxHp:Math.round(avail[1].maxHp*powerMult)}];
+  } else {
+    // 2P — usa los personajes que eligió el jugador 2
+    team2=[{...v2selected[0],maxHp:Math.round(v2selected[0].maxHp*powerMult)},
+           {...v2selected[1],maxHp:Math.round(v2selected[1].maxHp*powerMult)}];
+  }
+  init2v2Battle();
+}
+
+function init2v2Battle(){
+  team1Hp=[team1[0].maxHp, team1[1].maxHp];
+  team2Hp=[team2[0].maxHp, team2[1].maxHp];
+  team1Status=[resetStatus(),resetStatus()];
+  team2Status=[resetStatus(),resetStatus()];
+  v2turnOrder=[{team:1,idx:0},{team:2,idx:0},{team:1,idx:1},{team:2,idx:1}];
+  v2turnPos=0;
+  v2battleOver=false;
+  v2pendingMove=null;
+
+  // Día/noche
+  timeOfDay=Math.random()<0.5?'day':'night';
+  document.body.className=timeOfDay+'-mode';
+  const banner=document.getElementById('time-banner-2v2');
+  banner.className='time-banner '+timeOfDay;
+  banner.textContent=timeOfDay==='day'?'☀️ DÍA — Porro al sol: x2 daño porrero':'🌙 NOCHE — Alcohólicos reciben 50% menos daño';
+
+  // Bonificaciones de equipo
+  const t1ids=team1.map(c=>c.id);
+  const t2ids=team2.map(c=>c.id);
+  let bonusMsg='';
+
+  const LEGENDARY_COMBOS=[
+    {ids:['vane','nuria'],   tier:'legendary', mult:1.30, msg:'⚡ COMBO LEGENDARIO! Vane & Nuria — +30% daño'},
+    {ids:['riol','bueno'],   tier:'legendary', mult:1.30, msg:'⚡ COMBO LEGENDARIO! Riol & Bueno — +30% daño'},
+    {ids:['miguel','sergio'],tier:'legendary', mult:1.30, msg:'⚡ COMBO LEGENDARIO! Miguel & Sergio — +30% daño'},
+    {ids:['ester','laura'],  tier:'epic',      mult:1.20, msg:'💜 COMBO ÉPICO! Ester & Laura — +20% daño'},
+    {ids:['bueno','diana'],  tier:'epic',      mult:1.20, msg:'💜 COMBO ÉPICO! Bueno & Diana — +20% daño'},
+    {ids:['ester','parra'],  tier:'epic',      mult:1.20, msg:'💜 COMBO ÉPICO! Ester & Parra — +20% daño'},
+    {ids:['victor','alex'],  tier:'epic',      mult:1.20, msg:'💜 COMBO ÉPICO! Víctor & Alex — +20% daño'},
+    {ids:['sergio','rodrigo'],tier:'epic',     mult:1.20, msg:'💜 COMBO ÉPICO! Sergio & Rodrigo — +20% daño'},
+  ];
+
+  LEGENDARY_COMBOS.forEach(combo=>{
+    const color=combo.tier==='legendary'?'#ffe600':'#cc44ff';
+    if(combo.ids.every(id=>t1ids.includes(id)))
+      bonusMsg+=`<br><span style="color:${color}">${combo.msg} (Equipo 1)</span>`;
+    if(combo.ids.every(id=>t2ids.includes(id)))
+      bonusMsg+=`<br><span style="color:${color}">${combo.msg} (Equipo 2)</span>`;
+  });
+
+  update2v2Display();
+  showScreen('screen-2v2-battle');
+  setLog2v2('▶ ¡Combate doble! <span>'+team1[0].name+' & '+team1[1].name+'</span> vs <span>'+team2[0].name+' & '+team2[1].name+'</span>'+bonusMsg);
+  setTimeout(()=>{apply2v2Auras();next2v2Turn();},1000);
+}
+
+function resetStatus(){
+  return {invisible:0,sleeping:0,precision:1,enfadado:false,damageMult:1,skipTurn:false,sawFuture:false,hiperpedoTurns:0,daleVuelta:0,afonico:0};
+}
+
+function get2v2DamageMult(attacker,attackerTeam){
+  let m=1;
+  const teamIds=attackerTeam===1?team1.map(c=>c.id):team2.map(c=>c.id);
+  const LEGENDARY_COMBOS_DEF=[
+    {ids:['vane','nuria'],    tier:'legendary',mult:1.30},
+    {ids:['riol','bueno'],    tier:'legendary',mult:1.30},
+    {ids:['miguel','sergio'], tier:'legendary',mult:1.30},
+    {ids:['ester','laura'],   tier:'epic',     mult:1.20},
+    {ids:['bueno','diana'],   tier:'epic',     mult:1.20},
+    {ids:['ester','parra'],   tier:'epic',     mult:1.20},
+    {ids:['victor','alex'],   tier:'epic',     mult:1.20},
+    {ids:['sergio','rodrigo'],tier:'epic',     mult:1.20},
+  ];
+  LEGENDARY_COMBOS_DEF.forEach(combo=>{
+    if(combo.ids.every(id=>teamIds.includes(id))) m*=combo.mult;
+  });
+  // Vane+Sergio x2 silencioso
+  if(teamIds.includes('vane')&&teamIds.includes('sergio')) m*=2.5;
+  return m;
+}
+
+function apply2v2Auras(){
+  const COMBOS=[
+    {ids:['vane','nuria'],    tier:'legendary'},
+    {ids:['riol','bueno'],    tier:'legendary'},
+    {ids:['miguel','sergio'], tier:'legendary'},
+    {ids:['ester','laura'],   tier:'epic'},
+    {ids:['bueno','diana'],   tier:'epic'},
+    {ids:['ester','parra'],   tier:'epic'},
+    {ids:['victor','alex'],   tier:'epic'},
+    {ids:['sergio','rodrigo'],tier:'epic'},
+  ];
+  // Limpiar auras previas
+  ['p1-emoji','p2-emoji','e1-emoji','e2-emoji'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.classList.remove('aura-legendary','aura-epic');}
+  });
+  // Equipo 1
+  const t1ids=team1.map(c=>c.id);
+  COMBOS.forEach(combo=>{
+    if(combo.ids.every(id=>t1ids.includes(id))){
+      combo.ids.forEach(id=>{
+        const idx=team1.findIndex(c=>c.id===id);
+        if(idx>=0) document.getElementById(`p${idx+1}-emoji`)?.classList.add('aura-'+combo.tier);
+      });
+    }
+  });
+  // Equipo 2
+  const t2ids=team2.map(c=>c.id);
+  COMBOS.forEach(combo=>{
+    if(combo.ids.every(id=>t2ids.includes(id))){
+      combo.ids.forEach(id=>{
+        const idx=team2.findIndex(c=>c.id===id);
+        if(idx>=0) document.getElementById(`e${idx+1}-emoji`)?.classList.add('aura-'+combo.tier);
+      });
+    }
+  });
+}
+
+function update2v2Display(){
+  // Equipo 2 (rival, arriba)
+  [0,1].forEach(i=>{
+    const c=team2[i]; const hp=team2Hp[i];
+    const el=document.getElementById(`e${i+1}-emoji`);
+    const pct=Math.max(0,(hp/c.maxHp)*100);
+    if(el) el.textContent=hp>0?getEmoji(c.id):'💀';
+    const bar=document.getElementById(`e${i+1}-hp-bar`);
+    if(bar){bar.style.width=pct+'%';bar.style.background=pct>50?'var(--green)':pct>20?'var(--yellow)':'var(--red)';}
+    const txt=document.getElementById(`e${i+1}-hp-text`);
+    if(txt) txt.textContent=`${Math.max(0,hp)} / ${c.maxHp} HP`;
+    const nm=document.getElementById(`e${i+1}-name`);
+    if(nm) nm.textContent=c.name;
+  });
+  // Equipo 1 (propio, abajo)
+  [0,1].forEach(i=>{
+    const c=team1[i]; const hp=team1Hp[i];
+    const el=document.getElementById(`p${i+1}-emoji`);
+    const pct=Math.max(0,(hp/c.maxHp)*100);
+    if(el) el.textContent=hp>0?getEmoji(c.id):'💀';
+    const bar=document.getElementById(`p${i+1}-hp-bar`);
+    if(bar){bar.style.width=pct+'%';bar.style.background=pct>50?'var(--green)':pct>20?'var(--yellow)':'var(--red)';}
+    const txt=document.getElementById(`p${i+1}-hp-text`);
+    if(txt) txt.textContent=`${Math.max(0,hp)} / ${c.maxHp} HP`;
+    const nm=document.getElementById(`p${i+1}-name`);
+    if(nm) nm.textContent=c.name;
+  });
+}
+
+function highlight2v2Active(turn){
+  ['p1-emoji','p2-emoji','e1-emoji','e2-emoji'].forEach(id=>{
+    document.getElementById(id)?.classList.remove('active-turn');
+  });
+  const lbl=document.getElementById('attacker-label-2v2');
+  if(!turn||!lbl){if(lbl)lbl.style.display='none';return;}
+  const attacker=turn.team===1?team1[turn.idx]:team2[turn.idx];
+  const elId=turn.team===1?`p${turn.idx+1}-emoji`:`e${turn.idx+1}-emoji`;
+  document.getElementById(elId)?.classList.add('active-turn');
+  lbl.style.display='block';
+  lbl.textContent='⚔️ Turno de '+attacker.name+' — Equipo '+turn.team;
+}
+function setLog2v2(html){ document.getElementById('log-box-2v2').innerHTML=html; }
+function setMoves2v2Enabled(on){ document.querySelectorAll('#moves-grid-2v2 .move-btn').forEach(b=>b.disabled=!on); }
+
+async function next2v2Turn(){
+  if(v2battleOver) return;
+
+  // Saltar muertos
+  let skips=0;
+  while(skips<4){
+    const t=v2turnOrder[v2turnPos%4];
+    const hp=t.team===1?team1Hp[t.idx]:team2Hp[t.idx];
+    if(hp>0) break;
+    v2turnPos++;skips++;
+  }
+  if(skips>=4){end2v2Battle();return;}
+
+  const turn=v2turnOrder[v2turnPos%4];
+  const attacker=turn.team===1?team1[turn.idx]:team2[turn.idx];
+  const atkSt=turn.team===1?team1Status[turn.idx]:team2Status[turn.idx];
+  const isHuman=turn.team===1||(turn.team===2&&v2humanTeams===2);
+
+  // Cambio día/noche
+  if(maybeChangeTimeOfDay()){
+    const banner=document.getElementById('time-banner-2v2');
+    banner.className='time-banner '+timeOfDay;
+    banner.textContent=timeOfDay==='day'?'☀️ DÍA — Porro al sol: x2 daño porrero':'🌙 NOCHE — Alcohólicos reciben 50% menos daño';
+  }
+
+  // Estados
+  if(atkSt.hiperpedoTurns>0){
+    atkSt.hiperpedoTurns--;
+    const teamHps=turn.team===1?team1Hp:team2Hp;
+    teamHps[turn.idx]=Math.max(0,teamHps[turn.idx]-4);
+    update2v2Display();
+    setLog2v2('▶ <span style="color:#ff88ff">💨 ¡'+attacker.name+' recibe 4 HP por el hiperpedo!</span>');
+    await delay(600);
+    if(team1Hp[0]<=0&&team1Hp[1]<=0){end2v2Battle(2);return;}
+    if(team2Hp[0]<=0&&team2Hp[1]<=0){end2v2Battle(1);return;}
+  }
+
+  if(atkSt.skipTurn||atkSt.afonico>0||atkSt.daleVuelta>0||atkSt.sleeping>0){
+    if(atkSt.skipTurn) atkSt.skipTurn=false;
+    else if(atkSt.afonico>0){atkSt.afonico--;setLog2v2('▶ <span>'+attacker.name+'</span> está afónica 🎤');}
+    else if(atkSt.daleVuelta>0){atkSt.daleVuelta--;setLog2v2('▶ <span>'+attacker.name+'</span> está dándole una vuelta 🚶');}
+    else if(atkSt.sleeping>0){atkSt.sleeping--;setLog2v2('▶ <span>'+attacker.name+'</span> está dormido 💤');}
+    v2turnPos++;await delay(900);await next2v2Turn();return;
+  }
+
+  // Indicador de turno
+  highlight2v2Active(turn);
+  const ind=document.getElementById('turn-indicator-2v2');
+  ind.style.display='block';
+  ind.className='turn-indicator '+(turn.team===1?'p1turn':'p2turn');
+  ind.textContent=`🎮 TURNO DE ${attacker.name.toUpperCase()} — EQUIPO ${turn.team}`;
+
+  if(isHuman){
+    // Mostrar ataques
+    build2v2Moves(attacker,turn);
+  } else {
+    // IA
+    await delay(700);
+    const move=attacker.moves[Math.floor(Math.random()*attacker.moves.length)];
+    const defTeam=turn.team===1?team2:team1;
+    const defHps=turn.team===1?team2Hp:team1Hp;
+    const alive=defTeam.map((_,i)=>i).filter(i=>defHps[i]>0);
+    const targetIdx=alive[Math.floor(Math.random()*alive.length)];
+    await execute2v2Attack(move,turn,targetIdx);
+  }
+}
+
+function build2v2Moves(attacker,turn){
+  const grid=document.getElementById('moves-grid-2v2');
+  grid.innerHTML='';
+  grid.className='moves-grid'+(turn.team===2?' p2-moves':'');
+  attacker.moves.forEach((move,i)=>{
+    const btn=document.createElement('button');
+    btn.className='move-btn';
+    btn.innerHTML=`<span class="move-name">${move.name}</span><span class="move-meta"><span class="type-badge ${TYPES[move.type]?.cls||'t-normal'}">${TYPES[move.type]?.name||move.type}</span>${move.power>0?'&nbsp;POW: '+move.power:'&nbsp;EFECTO'}</span>`;
+    btn.onclick=()=>choose2v2Move(move,turn);
+    grid.appendChild(btn);
+  });
+}
+
+function choose2v2Move(move,turn){
+  v2pendingMove={move,turn};
+  setMoves2v2Enabled(false);
+  // Mostrar selector de objetivo
+  const defTeam=turn.team===1?team2:team1;
+  const defHps=turn.team===1?team2Hp:team1Hp;
+  document.getElementById('target-select').style.display='block';
+  [0,1].forEach(i=>{
+    const btn=document.getElementById(`btn-target-e${i+1}`);
+    // btn-target-e1 y e2 son siempre del equipo rival (equipo 2 para equipo 1)
+    // Necesitamos mapear correctamente
+    const actualBtn=document.getElementById('target-select').querySelectorAll('button')[i];
+    actualBtn.textContent=defHps[i]>0?getEmoji(defTeam[i].id)+' '+defTeam[i].name:'💀 Muerto';
+    actualBtn.disabled=defHps[i]<=0;
+    actualBtn.onclick=()=>selectTarget(i);
+  });
+}
+
+async function selectTarget(targetIdx){
+  document.getElementById('target-select').style.display='none';
+  document.getElementById('moves-grid-2v2').innerHTML='';
+  if(!v2pendingMove) return;
+  const {move,turn}=v2pendingMove;
+  v2pendingMove=null;
+  await execute2v2Attack(move,turn,targetIdx);
+}
+
+async function execute2v2Attack(move,turn,targetIdx){
+  if(v2battleOver) return;
+  const attacker=turn.team===1?team1[turn.idx]:team2[turn.idx];
+  const atkSt=turn.team===1?team1Status[turn.idx]:team2Status[turn.idx];
+  const atkHps=turn.team===1?team1Hp:team2Hp;
+  const defTeam=turn.team===1?team2:team1;
+  const defHps=turn.team===1?team2Hp:team1Hp;
+  const defSts=turn.team===1?team2Status:team1Status;
+  const defender=defTeam[targetIdx];
+  const defSt=defSts[targetIdx];
+
+  const advance=()=>{v2turnPos++;};
+
+  // Precisión
+  if(Math.random()>(atkSt.precision||1)){
+    setLog2v2('▶ <span>'+attacker.name+'</span> intenta <span>'+move.name+'</span>... <span style="color:var(--muted)">¡falla!</span>');
+    advance();await delay(900);await next2v2Turn();return;
+  }
+
+  // ME LA PIDO intercept — el ataque no hace daño y queda bloqueado
+  if(atkSt.melaPidoPending){
+    atkSt.melaPidoPending=false;
+    setLog2v2('▶ <span>'+attacker.name+'</span> intenta <span>'+move.name+'</span>... <span style="color:#ff88ff">🙏 ¡Sergio se lo había pedido! El ataque no hace daño y queda bloqueado.</span>');
+    advance();await delay(1200);await next2v2Turn();return;
+  }
+
+  // Sergio vio el futuro
+  if(defSt.sawFuture){
+    defSt.sawFuture=false;
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa <span>'+move.name+'</span>... <span style="color:#ff88ff">🔮 ¡'+defender.name+' lo vio venir!</span>');
+    advance();await delay(1000);await next2v2Turn();return;
+  }
+
+  // Invisible
+  if(defSt.invisible>0){
+    defSt.invisible--;
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa <span>'+move.name+'</span>... <span style="color:var(--muted)">¡'+defender.name+' es invisible! 💨</span>');
+    advance();await delay(900);await next2v2Turn();return;
+  }
+
+  // Tipo mujer no afecta a mujeres (excepto garras de raxet)
+  if(move.type==='mujer'&&defender.gender==='f'&&move.special!=='latigazo_trenza'){
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa <span>'+move.name+'</span>... <span style="color:var(--muted)">¡no afecta a mujeres!</span>');
+    advance();await delay(900);await next2v2Turn();return;
+  }
+
+  // Sepi! no afecta a Vane ni Nuria
+  if(move.special==='sepi'&&(defender.id==='vane'||defender.id==='nuria')){
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa <span>Sepi!</span>... <span style="color:var(--muted)">¡'+defender.name+' no es sepiana!</span>');
+    advance();await delay(900);await next2v2Turn();return;
+  }
+
+  // Calcular daño base
+  const mult=getTypeMultiplier(move.type,defender.types,timeOfDay);
+  const teamBonus=get2v2DamageMult(attacker,turn.team);
+  const dm=(atkSt.damageMult||1)*teamBonus;
+  const baseDmg=()=>move.power>0?Math.max(1,Math.round(move.power*mult*dm*(0.85+Math.random()*0.15))):0;
+
+  // ===== EFECTOS DE AUTOATAQUE (no necesitan objetivo) =====
+
+  // Koala — se duerme y recupera mitad de vida
+  if(move.special==='koala'){
+    const heal=Math.round(attacker.maxHp*0.5);
+    atkHps[turn.idx]=Math.min(attacker.maxHp,atkHps[turn.idx]+heal);
+    atkSt.sleeping=1;
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> entra en modo Koala... <span style="color:var(--green)">🐨 +'+heal+' HP! Pero se duerme 1 turno.</span>');
+    advance();await delay(1000);await next2v2Turn();return;
+  }
+
+  // Siesta
+  if(move.special==='siesta'){
+    const heal=Math.round(attacker.maxHp*0.20);
+    atkHps[turn.idx]=Math.min(attacker.maxHp,atkHps[turn.idx]+heal);
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> duerme la siesta... <span style="color:var(--green)">+'+heal+' HP 💤</span>');
+    advance();await delay(1000);await next2v2Turn();return;
+  }
+
+  // Bomba de humo — atacante se vuelve invisible
+  if(move.special==='bomba_de_humo'){
+    atkSt.invisible=2;
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa Bomba de humo... <span style="color:#ff88ff">¡invisible 2 turnos! 💨</span>');
+    advance();await delay(1000);await next2v2Turn();return;
+  }
+
+  // Dale una vuelta — defensor no ataca 2 turnos
+  if(move.special==='dale_vuelta'){
+    defSt.daleVuelta=2;
+    setLog2v2('▶ <span>'+attacker.name+'</span> manda a '+defender.name+' a dar una vuelta... <span style="color:#ff88ff">🚶 ¡2 turnos sin atacar!</span>');
+    advance();await delay(1000);await next2v2Turn();return;
+  }
+
+  // ===== ATAQUES QUE CURAN AL DEFENDER =====
+
+  // Caña vs alcohólico
+  if(move.name==='Caña'&&defender.types.includes('alcoholico')){
+    const healAmt=Math.round(move.power*(0.85+Math.random()*0.15));
+    defHps[targetIdx]=Math.min(defender.maxHp,defHps[targetIdx]+healAmt);
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> saca una caña... <span style="color:var(--green)">🍺 ¡'+defender.name+' se la toma! +'+healAmt+' HP</span>');
+    advance();await delay(1000);await next2v2Turn();return;
+  }
+
+  // Raya vs farlopero / Pey,Porrazo,Porrazo XXL vs porrero
+  const healAtk={'Raya':'farlopero','Pey':'porrero','Porrazo':'porrero','Porrazo XXL':'porrero'};
+  const healT=healAtk[move.name];
+  if(healT&&defender.types.includes(healT)){
+    const healAmt=Math.round(move.power*(0.85+Math.random()*0.15));
+    defHps[targetIdx]=Math.min(defender.maxHp,defHps[targetIdx]+healAmt);
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa <span>'+move.name+'</span>... <span style="color:var(--green)">¡'+defender.name+' se siente identificado! +'+healAmt+' HP 🤝</span>');
+    advance();await delay(1000);await next2v2Turn();return;
+  }
+
+  // ===== ATAQUES CON DAÑO ESPECIAL =====
+
+  // Maldición de Moctezuma
+  if(move.special==='moctezuma'){
+    const roll=Math.random()*100;
+    let dmg=baseDmg(); let msg='';
+    if(roll<40) msg='💥 ¡Explota por arriba!';
+    else if(roll<80) msg='💥 ¡Explota por abajo!';
+    else{dmg=Math.round(dmg*2);msg='💥💥 ¡Explota por arriba Y por abajo! x2';}
+    defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> lanza Maldición de Moctezuma! <span style="color:#ff88ff">'+msg+' (-'+dmg+' HP)</span>');
+    advance();await delay(1200);await check2v2Death();return;
+  }
+
+  // Rivotril — duerme 2 turnos
+  if(move.special==='rivotril'){
+    const dmg=baseDmg();
+    defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+    defSt.sleeping=2;
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa Rivotril! (-'+dmg+' HP) <span style="color:#ff88ff">💊 ¡'+defender.name+' duerme 2 turnos!</span>');
+    advance();await delay(1000);await check2v2Death();return;
+  }
+
+  // Buenas noches — daño + cura + atacante duerme
+  if(move.special==='buenas_noches'){
+    const dmg=baseDmg();
+    const heal=Math.round(attacker.maxHp*0.25);
+    defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+    atkHps[turn.idx]=Math.min(attacker.maxHp,atkHps[turn.idx]+heal);
+    atkSt.sleeping=1;
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa Buenas noches! (-'+dmg+' HP, +'+heal+' HP) <span style="color:#ff88ff">💤 ¡Se queda dormido!</span>');
+    advance();await delay(1200);await check2v2Death();return;
+  }
+
+  // ¡Es esta cobardía! — daño + afónica
+  if(move.special==='cantar_pulmon'){
+    const dmg=baseDmg();
+    defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+    atkSt.afonico=2;
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> grita ¡Es esta cobardía! (-'+dmg+' HP) <span style="color:#ff88ff">🎤 ¡Afónica 2 turnos!</span>');
+    advance();await delay(1000);await check2v2Death();return;
+  }
+
+  // Hiperpedo — daño + veneno
+  if(move.special==='hiperpedo'){
+    const dmg=baseDmg();
+    defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+    defSt.hiperpedoTurns=2;
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa Hiperpedo! (-'+dmg+' HP) <span style="color:#ff88ff">💨 4 HP/turno por el olor!</span>');
+    advance();await delay(1000);await check2v2Death();return;
+  }
+
+  // ME LA PIDO — bloquea el siguiente ataque del defensor
+  if(move.special==='me_la_pido'){
+    defSt.melaPidoPending=true;
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa Me la pido... <span style="color:#ff88ff">🙏 ¡Sergio se pide el siguiente ataque de '+defender.name+'! No hará daño y quedará bloqueado.</span>');
+    advance();await delay(1200);await next2v2Turn();return;
+  }
+
+  // TIRAR LAS CARTAS
+  if(move.special==='tirar_cartas'){
+    const roll=Math.random()*100;
+    if(roll<49){
+      const dmg=baseDmg();
+      defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+      update2v2Display();
+      setLog2v2('▶ <span>'+attacker.name+'</span> tira las cartas... <span style="color:#ff88ff">🃏 ¡Las cartas dicen dolor! (-'+dmg+' HP)</span>');
+      advance();await delay(1000);await check2v2Death();
+    } else if(roll<74){
+      atkSt.sawFuture=true;
+      setLog2v2('▶ <span>'+attacker.name+'</span> tira las cartas... <span style="color:#ff88ff">🔮 ¡Ve el futuro! Esquivará el próximo ataque.</span>');
+      advance();await delay(1000);await next2v2Turn();
+    } else if(roll<99){
+      atkHps[turn.idx]=Math.min(attacker.maxHp,atkHps[turn.idx]+30);
+      update2v2Display();
+      setLog2v2('▶ <span>'+attacker.name+'</span> tira las cartas... <span style="color:var(--green)">🃏 ¡El tarot dice que hoy no es tu día de morir! +30 HP</span>');
+      advance();await delay(1000);await next2v2Turn();
+    } else {
+      defHps[targetIdx]=0;update2v2Display();
+      setLog2v2('▶ <span>'+attacker.name+'</span> tira las cartas... <span style="color:#ff88ff">💀 ¡LAS CARTAS HAN PREDICHO LA MUERTE DE '+defender.name.toUpperCase()+'!</span>');
+      advance();await delay(1500);await check2v2Death();
+    }
+    return;
+  }
+
+  // ESO ES JÚPITER — de día no funciona
+  if(move.special==='es_jupiter'){
+    if(timeOfDay==='day'){
+      setLog2v2('▶ <span>'+attacker.name+'</span> señala a Júpiter... <span style="color:var(--muted)">☀️ ¡De día no se ven las estrellas!</span>');
+      advance();await delay(1000);await next2v2Turn();return;
+    }
+    const dmg=baseDmg();
+    defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+    update2v2Display();
+    let extra='';
+    if(defender.gender==='f'&&Math.random()<0.10){defSt.skipTurn=true;extra=' <span style="color:#ff88ff">⭐ ¡'+defender.name+' se quedó mirando las estrellas!</span>';}
+    setLog2v2('▶ <span>'+attacker.name+'</span> señala a Júpiter... <span style="color:#ff88ff">⭐ ¡Eso es Júpiter!</span> (-'+dmg+' HP)'+extra);
+    advance();await delay(1000);await check2v2Death();return;
+  }
+
+  // Moni!! — 15% falla
+  if(move.special==='moni'){
+    if(Math.random()<0.15){
+      setLog2v2('▶ <span>'+attacker.name+'</span> llama a Moni... <span style="color:var(--muted)">¡Moni no hace caso! 🐕</span>');
+      advance();await delay(1000);await next2v2Turn();return;
+    }
+  }
+
+  // Garras de Raxet — afecta también a mujeres
+  // (ya pasó el check de mujer arriba con la excepción)
+
+  // Ketazo — daño + Ketonia al defensor
+  if(move.special==='ketazo'){
+    const dmg=baseDmg();
+    defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+    defSt.precision=(defSt.precision||1)*0.5; // 50% falla ataques
+    update2v2Display();
+    setLog2v2('▶ <span>'+attacker.name+'</span> usa Ketazo! (-'+dmg+' HP) <span style="color:#aa88ff">🌀 ¡'+defender.name+' se va a Ketonia! Sus ataques fallarán el 50%.</span>');
+    advance();await delay(1000);await check2v2Death();return;
+  }
+
+  // DAÑO NORMAL
+  const dmg=baseDmg();
+  defHps[targetIdx]=Math.max(0,defHps[targetIdx]-dmg);
+  update2v2Display();
+  const effTxt=mult>1?' <span style="color:var(--green)">¡Muy efectivo!</span>':mult<0.99?' <span style="color:var(--muted)">No muy efectivo...</span>':'';
+  setLog2v2('▶ <span>'+attacker.name+'</span> usa <span>'+move.name+'</span> contra <span>'+defender.name+'</span>!'+effTxt+' (-'+dmg+' HP)');
+  advance();await delay(1000);await check2v2Death();
+}
+
+async function check2v2Death(){
+  // Bueno resurrección 25%
+  for(let t=1;t<=2;t++){
+    const hps=t===1?team1Hp:team2Hp;
+    const chars=t===1?team1:team2;
+    for(let i=0;i<2;i++){
+      if(hps[i]<=0&&chars[i].id==='bueno'&&!buenoResurrected){
+        if(Math.random()<0.25){
+          buenoResurrected=true;
+          const revHp=Math.round(chars[i].maxHp*0.5);
+          hps[i]=revHp;
+          update2v2Display();
+          setLog2v2('<span style="color:#ff88ff">💪 ¡YO NO ME VOY A CASA! ¡Bueno vuelve con '+revHp+' HP!</span>');
+          await delay(1800);
+          await next2v2Turn();return;
+        }
+      }
+    }
+  }
+  if(team1Hp[0]<=0&&team1Hp[1]<=0){ end2v2Battle(2); return; }
+  if(team2Hp[0]<=0&&team2Hp[1]<=0){ end2v2Battle(1); return; }
+  await next2v2Turn();
+}
+
+function end2v2Battle(winnerTeam){
+  v2battleOver=true;
+  highlight2v2Active(null);
+  const winners=winnerTeam===1?team1:team2;
+  const msg=winnerTeam===1
+    ?'🏆 ¡'+team1[0].name+' & '+team1[1].name+' ganan!'
+    :'🏆 ¡'+team2[0].name+' & '+team2[1].name+' ganan!';
+  setLog2v2('<span style="color:var(--yellow)">'+msg+'</span>');
+  setTimeout(()=>{
+    document.getElementById('result-title').textContent=msg;
+    document.getElementById('result-msg').textContent='';
+    document.getElementById('result-emoji-player').textContent=getEmoji(team1[0].id)+'  '+getEmoji(team1[1].id);
+    document.getElementById('result-emoji-enemy').textContent=getEmoji(team2[0].id)+'  '+getEmoji(team2[1].id);
+    document.getElementById('result-name-player').textContent=team1[0].name+' & '+team1[1].name;
+    document.getElementById('result-name-enemy').textContent=team2[0].name+' & '+team2[1].name;
+    document.getElementById('result-photo-player')?.classList.remove('winner','loser');
+    document.getElementById('result-photo-enemy')?.classList.remove('winner','loser');
+    document.getElementById('btn-after-result').textContent='🔄 OTRA VEZ';
+    showScreen('screen-result');
+  },1500);
+}
+</script>
+</body>
+</html>
