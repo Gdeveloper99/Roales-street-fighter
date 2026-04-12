@@ -147,6 +147,8 @@
   .modal-btn{background:var(--accent);color:#000;border:none;padding:10px 22px;font-family:'Press Start 2P',monospace;font-size:0.48rem;cursor:pointer;border-radius:4px;}
   .modal-btn:hover{background:var(--yellow);}
 
+  .btn-back{display:inline-block;margin:0 auto 12px;background:transparent;color:var(--muted);border:1px solid var(--muted);padding:7px 18px;font-family:'Press Start 2P',monospace;font-size:0.4rem;cursor:pointer;border-radius:4px;transition:all 0.15s;}
+  .btn-back:hover{color:var(--text);border-color:var(--text);}
   .tourn-select-header{font-size:0.45rem;color:#ff88ff;text-align:center;margin-bottom:12px;padding:6px;background:#1a0020;border:1px solid #ff88ff;border-radius:4px;}
   .scroll-hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:var(--muted);font-size:1.8rem;animation:bounce 1.5s infinite;pointer-events:none;z-index:50;display:none;}
   .scroll-hint.visible{display:block;}
@@ -175,6 +177,7 @@
 
 <!-- POTENCIADOR -->
 <div class="screen" id="screen-power">
+  <button class="btn-back" onclick="showScreen('screen-mode')">← VOLVER</button>
   <p class="section-title" style="text-align:center;margin-bottom:16px;">▶ POTENCIADOR DE VIDA</p>
   <div class="btn-grid">
     <div class="big-btn" id="pow-x1" onclick="setPower(1)"><span class="big-icon">💊</span>x1<div style="font-family:'VT323',monospace;font-size:0.8rem;color:var(--muted);margin-top:5px">Normal</div></div>
@@ -187,6 +190,7 @@
 
 <!-- TORNEO: cuántos humanos -->
 <div class="screen" id="screen-tourn-humans">
+  <button class="btn-back" onclick="showScreen('screen-power')">← VOLVER</button>
   <p class="section-title" style="text-align:center;margin-bottom:16px;">▶ ¿CUÁNTOS JUGADORES HUMANOS?</p>
   <div class="btn-grid" id="humans-btn-grid"></div>
   <button class="btn-main" id="btn-humans-confirm" disabled onclick="confirmHumans()">✔ CONFIRMAR</button>
@@ -194,6 +198,7 @@
 
 <!-- SELECCIÓN J1 / jugadores torneo -->
 <div class="screen" id="screen-select-p1">
+  <button class="btn-back" onclick="showScreen('screen-power')">← VOLVER</button>
   <p class="section-title" id="select-p1-title">▶ JUGADOR 1</p>
   <div class="tourn-select-header" id="tourn-select-header" style="display:none"></div>
   <div class="select-grid" id="select-grid-p1"></div>
@@ -205,6 +210,7 @@
 
 <!-- SELECCIÓN J2 / rival -->
 <div class="screen" id="screen-select-p2">
+  <button class="btn-back" onclick="showScreen('screen-select-p1')">← VOLVER</button>
   <p class="section-title" id="select-p2-title">▶ RIVAL</p>
   <div class="select-grid p2-select" id="select-grid-p2"></div>
   <div style="text-align:center">
@@ -215,12 +221,14 @@
 
 <!-- CUADRO TORNEO -->
 <div class="screen" id="screen-bracket">
+  <button class="btn-back" onclick="restartGame()">← MENÚ</button>
   <div class="bracket" id="bracket-display"></div>
   <button class="btn-main" onclick="startNextTournMatch()">▶ SIGUIENTE PARTIDA</button>
 </div>
 
 <!-- 2VS2 SELECCIÓN -->
 <div class="screen" id="screen-2v2-select">
+  <button class="btn-back" onclick="showScreen('screen-power')">← VOLVER</button>
   <p class="section-title" id="2v2-select-title">▶ EQUIPO 1 — elige tus 2 luchadores</p>
   <div class="select-grid" id="select-grid-2v2"></div>
   <div style="text-align:center;margin-top:8px">
@@ -425,7 +433,7 @@ const CHARACTERS=[
    moves:[{name:'Hablar de desbrozadoras',type:'pueblo',power:45},{name:'Hablar de tractores',type:'pueblo',power:45},{name:'Mezcla de licores',type:'alcoholico',power:55},{name:'Patatas del churrero',type:'normal',power:40,special:'patatas_del_churrero'}]},
   {id:'simon',   name:'Simon',    gender:'m',types:['farlopero','ungaunga'],  maxHp:107,
    moves:[{name:'Raya',type:'farlopero',power:45},{name:'Explosión de ira',type:'ungaunga',power:70},{name:'Caña',type:'alcoholico',power:40},{name:'Chapa cocas',type:'farlopero',power:40}]},
-  {id:'sergio',  name:'Sergio',   gender:'m',types:['farlopero','politico'],  maxHp:113, secret:true,
+  {id:'sergio',  name:'Sergio',   gender:'m',types:['mistico','alcoholico'],  maxHp:113, secret:true, hiddenTypes:['farlopero'],
    moves:[{name:'Me la pido',type:'normal',power:0,special:'me_la_pido'},{name:'Tirar las cartas',type:'mistico',power:55,special:'tirar_cartas'},{name:'Tortazo',type:'normal',power:50,special:'tortazo'},{name:'Eso es Júpiter',type:'mistico',power:60,special:'es_jupiter'}]},
   {id:'ester',   name:'Ester',    gender:'f',types:['mujer','alcoholico'],    maxHp:108,
    moves:[{name:'Caña',type:'alcoholico',power:40},{name:'Dale una vuelta',type:'normal',power:0,special:'dale_vuelta'},{name:'Moni!!',type:'normal',power:50,special:'moni'},{name:'¡Es esta cobardía!',type:'normal',power:85,special:'cantar_pulmon'}]},
@@ -1196,7 +1204,8 @@ async function executeAttack(move,idx,side){
   }
 
   const healType=HEALING_ATTACKS[move.name];
-  if(healType&&defender.types.includes(healType)){
+  const defAllTypes=[...defender.types,...(defender.hiddenTypes||[])];
+  if(healType&&defAllTypes.includes(healType)){
     const healAmt=Math.round(move.power*(0.85+Math.random()*0.15));
     animateEl(pAtkId,'attack-anim');await delay(300);
     spawnFloat('+'+healAmt,fDefSide,true);
